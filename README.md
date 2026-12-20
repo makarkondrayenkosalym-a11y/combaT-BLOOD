@@ -2,7 +2,7 @@
 
 Standalone Forge mod for **Minecraft 1.20.1**, **Forge 47.2.0**, and **Java 17**.
 
-## Current milestone: 0.2.0 — Blood overhaul
+## Current milestone: 0.3.0 — Shotgun headshots and hunting blood loss
 
 - Replaced the three repeated red decals with a 128×128 pixel-art atlas containing **24 distinct splatter patterns** in small, medium, and large groups.
 - Blood decals store their own RGB color and creation time. Fresh stains are brighter; older stains darken as they dry.
@@ -23,10 +23,21 @@ The default stain lifetime is 60 seconds (configurable from 5 to 600 seconds). A
 
 ## Build
 
-Run `gradle build` with JDK 17 and Gradle 8.1.1 or use the **Build Combat Blood** GitHub Actions workflow. The workflow uploads the compiled JAR as the `combat-blood-0.2.0` artifact.
+Run `gradle build` with JDK 17 and Gradle 8.1.1 or use the **Build Combat Blood** GitHub Actions workflow. The workflow uploads the compiled JAR as the `combat-blood-0.3.0` artifact.
 
 For multiplayer, install the mod on both the server and each client.
 
 ## Known limitations
 
 The current body effect uses small particles close to the mob model; it does not repaint the entity's skin or armor texture. A full ragdoll system, true limb severing, and per-limb melee hitboxes are still not part of this release. These need a dedicated model/animation layer and in-game compatibility testing.
+
+## 0.3.0 — Shotgun hits and blood loss
+
+- TaCZ is detected through an optional reflective hook to its pre-damage gun event. This provides the exact headshot flag and gun ID without adding TaCZ as a required dependency.
+- Shotguns listed in `shotgunGunIds` create a distinct wide blood burst, stronger impact particles, and a larger pool on exact headshots. This is visual-only; native TaCZ damage is not modified.
+- The default shotgun list covers AA-12, double-barrel variants, M870, SPAS-12, M1014, and M1897. Add IDs from other gun packs in the common config.
+- Wounded animals lose health gradually. More serious wounds cause more frequent blood-loss damage; their movement slows in stages as the condition worsens.
+- Critical animal wounds can become fatal after the configurable blood-loss period. Blood trails and spyglass tracking remain available during that period, and a fatal bleed-out leaves a death pool.
+- The spyglass tracker now reports whether the animal is wounded, weakening, or in critical condition.
+
+New settings: `shotgunGunIds`, `shotgunHeadshotVisualMultiplier`, `shotgunHeadshotPoolMultiplier`, `shotgunHeadshotExtraParticles`, `animalBleedOut`, `animalBleedOutDurationSeconds`, `animalBleedDamageIntervalSeconds`, and `animalBleedDamageAmount`.

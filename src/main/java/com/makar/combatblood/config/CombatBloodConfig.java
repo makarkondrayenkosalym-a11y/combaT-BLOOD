@@ -1,5 +1,6 @@
 package com.makar.combatblood.config;
 
+import java.util.List;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class CombatBloodConfig {
@@ -54,8 +55,27 @@ public final class CombatBloodConfig {
             .defineInRange("bloodTrailIntervalBlocks", 1.35D, 0.5D, 6.0D);
 
     public static final ForgeConfigSpec.DoubleValue HEADSHOT_VISUAL_MULTIPLIER = BUILDER
-            .comment("Visual particle multiplier for upper-zone TaCZ bullet hits. TaCZ applies its own damage multiplier.")
+            .comment("Visual particle multiplier for TaCZ headshots. TaCZ applies its own damage multiplier.")
             .defineInRange("headshotVisualMultiplier", 2.0D, 1.0D, 4.0D);
+
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> SHOTGUN_GUN_IDS = BUILDER
+            .comment("TaCZ gun IDs treated as shotguns for special headshot effects. You can add IDs from other gun packs.")
+            .defineList("shotgunGunIds", List.of(
+                    "tacz:aa12", "tacz:db_long", "tacz:db_short", "tacz:m870",
+                    "tacz:spas_12", "tacz:m1014", "tacz:m1897"
+            ), value -> value instanceof String);
+
+    public static final ForgeConfigSpec.DoubleValue SHOTGUN_HEADSHOT_VISUAL_MULTIPLIER = BUILDER
+            .comment("Extra visual multiplier for shotgun headshots. Does not change weapon damage.")
+            .defineInRange("shotgunHeadshotVisualMultiplier", 2.4D, 1.0D, 5.0D);
+
+    public static final ForgeConfigSpec.DoubleValue SHOTGUN_HEADSHOT_POOL_MULTIPLIER = BUILDER
+            .comment("Extra size multiplier for blood pools caused by shotgun headshots.")
+            .defineInRange("shotgunHeadshotPoolMultiplier", 3.5D, 1.0D, 8.0D);
+
+    public static final ForgeConfigSpec.IntValue SHOTGUN_HEADSHOT_EXTRA_PARTICLES = BUILDER
+            .comment("Additional outward blood particles for a shotgun headshot.")
+            .defineInRange("shotgunHeadshotExtraParticles", 36, 4, 100);
 
     public static final ForgeConfigSpec.BooleanValue WOUND_TRAILS = BUILDER
             .comment("Wounded living entities leave a trail while moving.")
@@ -98,8 +118,24 @@ public final class CombatBloodConfig {
             .defineInRange("animalFleeDistanceBlocks", 20.0D, 8.0D, 48.0D);
 
     public static final ForgeConfigSpec.BooleanValue ANIMAL_INJURY_FATIGUE = BUILDER
-            .comment("Wounded animals are slightly slower while their blood trail is active.")
+            .comment("Wounded animals gradually slow down as blood loss progresses.")
             .define("animalInjuryFatigue", true);
+
+    public static final ForgeConfigSpec.BooleanValue ANIMAL_BLEED_OUT = BUILDER
+            .comment("Animals lose health over time after being wounded. Severe wounds can become fatal.")
+            .define("animalBleedOut", true);
+
+    public static final ForgeConfigSpec.IntValue ANIMAL_BLEED_OUT_DURATION_SECONDS = BUILDER
+            .comment("Maximum time an animal remains in the blood-loss state before a severe wound becomes fatal.")
+            .defineInRange("animalBleedOutDurationSeconds", 75, 20, 240);
+
+    public static final ForgeConfigSpec.IntValue ANIMAL_BLEED_DAMAGE_INTERVAL_SECONDS = BUILDER
+            .comment("Base interval between blood-loss damage ticks. Severe wounds shorten this interval.")
+            .defineInRange("animalBleedDamageIntervalSeconds", 10, 4, 30);
+
+    public static final ForgeConfigSpec.DoubleValue ANIMAL_BLEED_DAMAGE_AMOUNT = BUILDER
+            .comment("Base health damage applied by blood loss. Wound severity scales this amount.")
+            .defineInRange("animalBleedDamageAmount", 0.75D, 0.1D, 3.0D);
 
     public static final ForgeConfigSpec.BooleanValue HUNTING_TRACKING = BUILDER
             .comment("Allow tracking nearby wounded animals while crouching with a spyglass.")

@@ -1,7 +1,7 @@
 {
   "block.combatblood.blood_stain": "Кровавое пятно",
   "block.combatblood.blood_wall_stain": "Кровь на стене",
-  "combatblood.tracking.result": "Кровавый след: %s • около %s блоков • %s",
+  "combatblood.tracking.result": "Кровавый след: %s • около %s блоков • %s • состояние: %s",
   "combatblood.direction.east": "восток",
   "combatblood.direction.south_east": "юго-восток",
   "combatblood.direction.south": "юг",
@@ -18,5 +18,8 @@
   "combatblood.stain.freshness.fresh": "свежая",
   "combatblood.stain.freshness.wet": "ещё влажная",
   "combatblood.stain.freshness.drying": "подсыхает",
-  "combatblood.stain.freshness.old": "старая"
+  "combatblood.stain.freshness.old": "старая",
+  "combatblood.tracking.condition.wounded": "ранено",
+  "combatblood.tracking.condition.weakening": "слабеет",
+  "combatblood.tracking.condition.critical": "критическое состояние"
 }

@@ -1,7 +1,7 @@
 {
   "block.combatblood.blood_stain": "Blood Stain",
   "block.combatblood.blood_wall_stain": "Wall Blood",
-  "combatblood.tracking.result": "Blood trail: %s • about %s blocks • %s",
+  "combatblood.tracking.result": "Blood trail: %s • about %s blocks • %s • condition: %s",
   "combatblood.direction.east": "east",
   "combatblood.direction.south_east": "south-east",
   "combatblood.direction.south": "south",
@@ -18,5 +18,8 @@
   "combatblood.stain.freshness.fresh": "fresh",
   "combatblood.stain.freshness.wet": "still wet",
   "combatblood.stain.freshness.drying": "drying",
-  "combatblood.stain.freshness.old": "old"
+  "combatblood.stain.freshness.old": "old",
+  "combatblood.tracking.condition.wounded": "wounded",
+  "combatblood.tracking.condition.weakening": "weakening",
+  "combatblood.tracking.condition.critical": "critical"
 }

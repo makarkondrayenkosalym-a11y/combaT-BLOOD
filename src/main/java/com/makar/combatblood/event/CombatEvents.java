@@ -9,6 +9,7 @@ import com.makar.combatblood.world.BloodWallStainBlock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -30,11 +31,13 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -58,8 +61,57 @@ public final class CombatEvents {
     private static final String FOOTPRINT_COLOR = "combatblood_footprint_color";
     private static final String FOOTPRINT_COOLDOWN = "combatblood_footprint_cooldown";
     private static final String WAS_IN_BLOOD = "combatblood_was_in_blood";
+    private static final String TACZ_HEADSHOT = "combatblood_tacz_headshot";
+    private static final String TACZ_GUN_ID = "combatblood_tacz_gun_id";
+    private static final String ANIMAL_BLEED_OUT_TICKS = "combatblood_animal_bleedout_ticks";
+    private static final String ANIMAL_BLEED_OUT_TOTAL = "combatblood_animal_bleedout_total";
+    private static final String ANIMAL_BLEED_DAMAGE_TICKS = "combatblood_animal_bleed_damage_ticks";
+    private static final String ANIMAL_BLEED_CAUSED_DEATH = "combatblood_animal_bleed_death";
 
     private CombatEvents() {
+    }
+
+    /**
+     * Registers TaCZ's pre-hit hook only when TaCZ is installed.
+     * Reflection keeps Combat Blood standalone and avoids a required TaCZ dependency.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void registerOptionalTaczIntegration() {
+        try {
+            Class<?> preEventClass = Class.forName(
+                    "com.tacz.guns.api.event.common.EntityHurtByGunEvent$Pre",
+                    false,
+                    CombatEvents.class.getClassLoader()
+            );
+            if (!Event.class.isAssignableFrom(preEventClass)) {
+                return;
+            }
+            MinecraftForge.EVENT_BUS.addListener(
+                    EventPriority.HIGHEST,
+                    false,
+                    (Class) preEventClass,
+                    (Consumer) CombatEvents::captureTaczHeadshot
+            );
+        } catch (ClassNotFoundException ignored) {
+            // TaCZ is optional. Vanilla / other projectile hits continue to work.
+        }
+    }
+
+    private static void captureTaczHeadshot(Event event) {
+        try {
+            Class<?> eventType = event.getClass();
+            Entity bullet = (Entity) eventType.getMethod("getBullet").invoke(event);
+            Object headshot = eventType.getMethod("isHeadShot").invoke(event);
+            Object gunId = eventType.getMethod("getGunId").invoke(event);
+            if (bullet == null) {
+                return;
+            }
+            CompoundTag bulletData = bullet.getPersistentData();
+            bulletData.putBoolean(TACZ_HEADSHOT, Boolean.TRUE.equals(headshot));
+            bulletData.putString(TACZ_GUN_ID, gunId == null ? "" : gunId.toString());
+        } catch (ReflectiveOperationException | ClassCastException ignored) {
+            // A TaCZ API change should disable the optional visual hook, not crash the game.
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.NORMAL)
@@ -81,9 +133,16 @@ public final class CombatEvents {
         }
 
         boolean taczBullet = source.is(TACZ_BULLETS);
-        boolean headshot = taczBullet && isHeadshot(source, victim);
+        Entity bullet = source.getDirectEntity();
+        CompoundTag bulletData = bullet == null ? new CompoundTag() : bullet.getPersistentData();
+        boolean exactTaczHeadshot = bulletData.contains(TACZ_HEADSHOT);
+        boolean headshot = taczBullet && (exactTaczHeadshot
+                ? bulletData.getBoolean(TACZ_HEADSHOT)
+                : isHeadshot(source, victim));
+        String gunId = bulletData.getString(TACZ_GUN_ID);
+        boolean shotgunHeadshot = headshot && isShotgunGun(gunId);
         // TaCZ has already applied its native headshot multiplier before LivingHurtEvent.
-        // Combat Blood intentionally changes visuals only, never bullet damage.
+        // Combat Blood changes visuals only and never modifies weapon damage.
         float scaledDamage = event.getAmount() * CombatBloodConfig.BLOOD_AMOUNT_MULTIPLIER.get().floatValue();
         int hitSeverity = getHitSeverity(scaledDamage);
         CompoundTag data = victim.getPersistentData();
@@ -96,17 +155,29 @@ public final class CombatEvents {
                 particleCount = Math.round(particleCount
                         * CombatBloodConfig.HEADSHOT_VISUAL_MULTIPLIER.get().floatValue());
             }
-            spawnImpact(level, victim, impactY, Math.min(60, particleCount), bloodColor);
-            if (headshot) {
+            if (shotgunHeadshot) {
+                particleCount = Math.round(particleCount
+                        * CombatBloodConfig.SHOTGUN_HEADSHOT_VISUAL_MULTIPLIER.get().floatValue());
+            }
+            spawnImpact(level, victim, impactY, Math.min(100, particleCount), bloodColor);
+            if (shotgunHeadshot) {
+                spawnShotgunHeadshotBurst(level, victim, impactY, bloodColor);
+            } else if (headshot) {
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
-                        victim.getX(), impactY, victim.getZ(), 5,
+                        victim.getX(), impactY, victim.getZ(), 7,
                         0.18D, 0.12D, 0.18D, 0.08D);
             }
+        }
+
+        int animalBleedOutTicks = 0;
+        if (victim instanceof Animal animal && CombatBloodConfig.ANIMAL_BLEED_OUT.get()) {
+            animalBleedOutTicks = startAnimalBloodLoss(animal, data, severity);
         }
 
         if (CombatBloodConfig.WOUND_TRAILS.get()) {
             int baseTicks = CombatBloodConfig.BLEED_DURATION_SECONDS.get() * 20;
             int woundTicks = Math.min(baseTicks * 2, baseTicks + (baseTicks / 4) * (severity - 1));
+            woundTicks = Math.max(woundTicks, animalBleedOutTicks);
             data.putInt(BLEED_TICKS, Math.max(data.getInt(BLEED_TICKS), woundTicks));
             data.putInt(BLEED_SEVERITY, severity);
 
@@ -116,7 +187,11 @@ public final class CombatEvents {
             data.putDouble(LAST_BLEED_Z, position.z);
         }
 
-        placeBloodPool(level, victim.blockPosition(), event.getAmount(), bloodColor, false);
+        float poolDamage = event.getAmount();
+        if (shotgunHeadshot) {
+            poolDamage *= CombatBloodConfig.SHOTGUN_HEADSHOT_POOL_MULTIPLIER.get().floatValue();
+        }
+        placeBloodPool(level, victim.blockPosition(), poolDamage, bloodColor, false);
         placeWallStain(level, victim, source, bloodColor, getPattern(scaledDamage));
 
         if (victim instanceof Animal animal && CombatBloodConfig.ANIMAL_FLEEING.get()) {
@@ -149,17 +224,25 @@ public final class CombatEvents {
                 data.remove(THREAT_Z);
                 animal.getNavigation().stop();
             }
+            tickAnimalBloodLoss(animal, level, data);
+            if (!animal.isAlive()) {
+                return;
+            }
         }
 
         if (!CombatBloodConfig.WOUND_TRAILS.get()) {
             data.remove(BLEED_TICKS);
-            data.remove(BLEED_SEVERITY);
+            if (!(entity instanceof Animal) || data.getInt(ANIMAL_BLEED_OUT_TICKS) <= 0) {
+                data.remove(BLEED_SEVERITY);
+            }
             return;
         }
 
         int remaining = data.getInt(BLEED_TICKS);
         if (remaining <= 0) {
-            data.remove(BLEED_SEVERITY);
+            if (!(entity instanceof Animal) || data.getInt(ANIMAL_BLEED_OUT_TICKS) <= 0) {
+                data.remove(BLEED_SEVERITY);
+            }
             return;
         }
 
@@ -198,8 +281,9 @@ public final class CombatEvents {
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
+        boolean bledOut = entity.getPersistentData().getBoolean(ANIMAL_BLEED_CAUSED_DEATH);
         if (entity.level().isClientSide || !(entity.level() instanceof ServerLevel level)
-                || !causesVisibleWound(event.getSource())) {
+                || (!causesVisibleWound(event.getSource()) && !bledOut)) {
             return;
         }
 
@@ -212,10 +296,12 @@ public final class CombatEvents {
         int severity = Math.max(1, Math.min(3, entity.getPersistentData().getInt(BLEED_SEVERITY)));
         if (CombatBloodConfig.BLOOD_PARTICLES.get()) {
             spawnImpact(level, entity, entity.getY() + entity.getBbHeight() * 0.45D,
-                    explosion ? 48 : 14 + severity * 6, bloodColor);
+                    explosion ? 48 : bledOut ? 28 : 14 + severity * 6, bloodColor);
         }
 
-        float deathAmount = explosion ? 40.0F : Math.max(5.0F, severity * 4.5F);
+        float deathAmount = explosion ? 40.0F
+                : bledOut ? 14.0F
+                : Math.max(5.0F, severity * 4.5F);
         placeBloodPool(level, entity.blockPosition(), deathAmount, bloodColor, explosion);
         placeWallStain(level, entity, event.getSource(), bloodColor, getPattern(deathAmount));
     }
@@ -286,6 +372,32 @@ public final class CombatEvents {
             event.getEntity().displayClientMessage(
                     Component.translatable("combatblood.stain.inspect", freshness, age), true);
         }
+    }
+
+    private static boolean isShotgunGun(String gunId) {
+        if (gunId == null || gunId.isBlank()) {
+            return false;
+        }
+        String normalized = gunId.trim().toLowerCase(Locale.ROOT);
+        for (String configuredId : CombatBloodConfig.SHOTGUN_GUN_IDS.get()) {
+            if (configuredId != null && normalized.equals(configuredId.trim().toLowerCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void spawnShotgunHeadshotBurst(ServerLevel level, LivingEntity target,
+                                                  double y, int bloodColor) {
+        int count = CombatBloodConfig.SHOTGUN_HEADSHOT_EXTRA_PARTICLES.get();
+        double x = target.getX();
+        double z = target.getZ();
+        level.sendParticles(bloodDust(bloodColor, 1.55F), x, y, z, count,
+                0.58D, 0.32D, 0.58D, 0.10D);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
+                x, y, z, 14, 0.35D, 0.22D, 0.35D, 0.12D);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                x, y, z, 7, 0.20D, 0.12D, 0.20D, 0.025D);
     }
 
     private static int getHitSeverity(float damage) {
@@ -522,6 +634,92 @@ public final class CombatEvents {
         }
     }
 
+    private static int startAnimalBloodLoss(Animal animal, CompoundTag data, int severity) {
+        int durationTicks = CombatBloodConfig.ANIMAL_BLEED_OUT_DURATION_SECONDS.get() * 20;
+        int remainingTicks = data.getInt(ANIMAL_BLEED_OUT_TICKS);
+        int totalTicks = data.getInt(ANIMAL_BLEED_OUT_TOTAL);
+        if (remainingTicks <= 0) {
+            remainingTicks = durationTicks;
+            totalTicks = durationTicks;
+            int interval = Math.max(60,
+                    (CombatBloodConfig.ANIMAL_BLEED_DAMAGE_INTERVAL_SECONDS.get() - severity * 2) * 20);
+            data.putInt(ANIMAL_BLEED_DAMAGE_TICKS, interval);
+        } else {
+            remainingTicks = Math.max(remainingTicks, durationTicks);
+            totalTicks = Math.max(totalTicks, durationTicks);
+        }
+        data.putInt(ANIMAL_BLEED_OUT_TICKS, remainingTicks);
+        data.putInt(ANIMAL_BLEED_OUT_TOTAL, totalTicks);
+        data.putInt(BLEED_SEVERITY, Math.max(data.getInt(BLEED_SEVERITY), severity));
+        return remainingTicks;
+    }
+
+    private static void tickAnimalBloodLoss(Animal animal, ServerLevel level, CompoundTag data) {
+        if (!CombatBloodConfig.ANIMAL_BLEED_OUT.get()) {
+            data.remove(ANIMAL_BLEED_OUT_TICKS);
+            data.remove(ANIMAL_BLEED_OUT_TOTAL);
+            data.remove(ANIMAL_BLEED_DAMAGE_TICKS);
+            return;
+        }
+
+        int remaining = data.getInt(ANIMAL_BLEED_OUT_TICKS);
+        if (remaining <= 0) {
+            return;
+        }
+
+        int severity = Math.max(1, Math.min(3, data.getInt(BLEED_SEVERITY)));
+        int total = Math.max(1, data.getInt(ANIMAL_BLEED_OUT_TOTAL));
+        double progress = 1.0D - (remaining / (double) total);
+
+        if (CombatBloodConfig.ANIMAL_INJURY_FATIGUE.get()) {
+            int slownessAmplifier = progress >= 0.80D ? 2 : progress >= 0.55D ? 1
+                    : progress >= 0.25D ? 0 : -1;
+            if (slownessAmplifier >= 0) {
+                animal.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                        30, slownessAmplifier, true, false, false));
+            }
+        }
+
+        int damageCooldown = data.getInt(ANIMAL_BLEED_DAMAGE_TICKS);
+        if (damageCooldown <= 10) {
+            float baseDamage = CombatBloodConfig.ANIMAL_BLEED_DAMAGE_AMOUNT.get().floatValue();
+            float damage = baseDamage * (0.65F + 0.25F * severity);
+            data.putBoolean(ANIMAL_BLEED_CAUSED_DEATH, true);
+            animal.hurt(level.damageSources().generic(), damage);
+            if (!animal.isAlive()) {
+                return;
+            }
+            data.putBoolean(ANIMAL_BLEED_CAUSED_DEATH, false);
+            int interval = Math.max(60,
+                    (CombatBloodConfig.ANIMAL_BLEED_DAMAGE_INTERVAL_SECONDS.get() - severity * 2) * 20);
+            data.putInt(ANIMAL_BLEED_DAMAGE_TICKS, interval);
+        } else {
+            data.putInt(ANIMAL_BLEED_DAMAGE_TICKS, damageCooldown - 10);
+        }
+
+        remaining = Math.max(0, remaining - 10);
+        if (remaining == 0) {
+            // A critical wound that has not killed the animal yet becomes fatal at the end
+            // of the configured blood-loss period. Lesser wounds leave a weakened survivor.
+            if (severity >= 3 && animal.isAlive()) {
+                data.putBoolean(ANIMAL_BLEED_CAUSED_DEATH, true);
+                animal.hurt(level.damageSources().generic(), Math.max(1.0F, animal.getHealth() + 1.0F));
+                if (!animal.isAlive()) {
+                    return;
+                }
+                data.putBoolean(ANIMAL_BLEED_CAUSED_DEATH, false);
+            }
+            data.remove(ANIMAL_BLEED_OUT_TICKS);
+            data.remove(ANIMAL_BLEED_OUT_TOTAL);
+            data.remove(ANIMAL_BLEED_DAMAGE_TICKS);
+            if (data.getInt(BLEED_TICKS) <= 10) {
+                data.remove(BLEED_SEVERITY);
+            }
+        } else {
+            data.putInt(ANIMAL_BLEED_OUT_TICKS, remaining);
+        }
+    }
+
     private static void startAnimalPanic(Animal animal, DamageSource source, int severity) {
         CompoundTag data = animal.getPersistentData();
         int durationSeconds = Math.min(60,
@@ -592,7 +790,8 @@ public final class CombatEvents {
 
         for (Animal animal : level.getEntitiesOfClass(Animal.class,
                 player.getBoundingBox().inflate(range),
-                candidate -> candidate.isAlive() && candidate.getPersistentData().getInt(BLEED_TICKS) > 0)) {
+                candidate -> candidate.isAlive() && (candidate.getPersistentData().getInt(BLEED_TICKS) > 0
+                        || candidate.getPersistentData().getInt(ANIMAL_BLEED_OUT_TICKS) > 0))) {
             double distanceSqr = player.distanceToSqr(animal);
             if (distanceSqr < nearestDistanceSqr) {
                 nearestDistanceSqr = distanceSqr;
@@ -612,15 +811,23 @@ public final class CombatEvents {
                 "west", "north_west", "north", "north_east"
         };
 
-        int remainingTicks = nearest.getPersistentData().getInt(BLEED_TICKS);
+        CompoundTag targetData = nearest.getPersistentData();
+        int remainingTicks = Math.max(targetData.getInt(BLEED_TICKS),
+                targetData.getInt(ANIMAL_BLEED_OUT_TICKS));
         String freshness = remainingTicks >= 240 ? "fresh" : remainingTicks >= 100 ? "warm" : "fading";
         int distance = (int) Math.round(Math.sqrt(nearestDistanceSqr));
+        int bleedTotal = Math.max(1, targetData.getInt(ANIMAL_BLEED_OUT_TOTAL));
+        double bleedProgress = targetData.getInt(ANIMAL_BLEED_OUT_TICKS) > 0
+                ? 1.0D - targetData.getInt(ANIMAL_BLEED_OUT_TICKS) / (double) bleedTotal : 0.0D;
+        String condition = bleedProgress >= 0.65D ? "critical"
+                : bleedProgress >= 0.25D ? "weakening" : "wounded";
 
         player.displayClientMessage(Component.translatable(
                 "combatblood.tracking.result",
                 Component.translatable("combatblood.direction." + directions[directionIndex]),
                 distance,
-                Component.translatable("combatblood.tracking.freshness." + freshness)
+                Component.translatable("combatblood.tracking.freshness." + freshness),
+                Component.translatable("combatblood.tracking.condition." + condition)
         ), true);
     }
 }
