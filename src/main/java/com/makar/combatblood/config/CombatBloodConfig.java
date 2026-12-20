@@ -127,7 +127,7 @@ public final class CombatBloodConfig {
 
     public static final ForgeConfigSpec.IntValue ANIMAL_FLEE_DURATION_SECONDS = BUILDER
             .comment("Base time an animal remains frightened after a hit. Severe wounds extend it.")
-            .defineInRange("animalFleeDurationSeconds", 12, 2, 60);
+            .defineInRange("animalFleeDurationSeconds", 30, 25, 60);
 
     public static final ForgeConfigSpec.DoubleValue ANIMAL_FLEE_DISTANCE_BLOCKS = BUILDER
             .comment("Base distance the animal tries to get from the attacker.")

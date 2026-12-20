@@ -466,8 +466,8 @@ public final class CombatEvents {
         int backX = (int) Math.round(-movement.x / length);
         int backZ = (int) Math.round(-movement.z / length);
         BlockPos footprintPos = feetPos.offset(backX, 0, backZ);
-        int pattern = data.getBoolean(FOOTPRINT_FATAL)
-                ? 16 + player.level().random.nextInt(8) : player.level().random.nextInt(8);
+        int pattern = getWoundPattern(data.getInt(FOOTPRINT_SEVERITY),
+                data.getBoolean(FOOTPRINT_FATAL), (ServerLevel) player.level());
         if (placeSingleGroundStain((ServerLevel) player.level(), footprintPos,
                 data.getInt(FOOTPRINT_COLOR), pattern,
                 data.getString(FOOTPRINT_CREATURE_DESCRIPTION),
@@ -516,11 +516,11 @@ public final class CombatEvents {
                 "combatblood.stain.freshness." + stain.getFreshnessKey(level));
         player.displayClientMessage(Component.translatable(
                 "combatblood.stain.inspect_detail",
+                freshness,
+                stain.getAgeSeconds(level),
                 creature,
                 Component.translatable("combatblood.stain.severity." + severityKey),
-                Component.translatable("combatblood.stain.fatality." + fatalityKey),
-                freshness,
-                stain.getAgeSeconds(level)
+                Component.translatable("combatblood.stain.fatality." + fatalityKey)
         ), true);
     }
 
@@ -665,7 +665,7 @@ public final class CombatEvents {
                                        int severity, boolean fatal) {
         if (!CombatBloodConfig.GROUND_STAINS.get()) return;
         float amount = damage * CombatBloodConfig.BLOOD_AMOUNT_MULTIPLIER.get().floatValue();
-        int visualTier = fatal ? 2 : Math.max(0, Math.min(2, severity - 1));
+        int visualTier = fatal ? 2 : Math.max(0, Math.min(1, severity - 1));
         int blocks = 1 + Math.max(0, (int) Math.floor(amount / 5.0F));
         if (explosion && CombatBloodConfig.EXPLOSION_SPLATTER.get()) blocks = Math.max(blocks, 9);
         blocks = Math.min(blocks, CombatBloodConfig.MAX_PUDDLE_BLOCKS.get());
@@ -712,7 +712,8 @@ public final class CombatEvents {
         BlockState current = level.getBlockState(stainPosition);
         if (current.is(ModBlocks.BLOOD_STAIN.get())) {
             int oldPattern = current.getValue(BloodStainBlock.PATTERN);
-            int chosenTier = fatal ? 2 : Math.max(oldPattern / 8, pattern / 8);
+            int chosenTier = fatal ? 2
+                    : Math.max(Math.min(1, oldPattern / 8), Math.min(1, pattern / 8));
             int mergedPattern = chosenTier * 8 + level.random.nextInt(8);
             level.setBlock(stainPosition, current.setValue(BloodStainBlock.PATTERN, mergedPattern), 3);
             if (level.getBlockEntity(stainPosition) instanceof BloodStainBlockEntity stain) {
@@ -749,7 +750,8 @@ public final class CombatEvents {
         if (!wall.isFaceSturdy(level, wallPosition, wallDirection.getOpposite())) return;
         BlockState current = level.getBlockState(stainPosition);
         if (current.is(ModBlocks.BLOOD_WALL_STAIN.get())) {
-            int variant = Math.floorMod(pattern + level.random.nextInt(8), 24);
+            int variant = fatal ? 16 + level.random.nextInt(8)
+                    : Math.min(1, pattern / 8) * 8 + level.random.nextInt(8);
             level.setBlock(stainPosition, current.setValue(BloodWallStainBlock.PATTERN, variant), 3);
             if (level.getBlockEntity(stainPosition) instanceof BloodStainBlockEntity stain) {
                 stain.setBlood(color, creatureDescriptionId, severity, fatal);
@@ -856,7 +858,7 @@ public final class CombatEvents {
     }
 
     private static int getWoundPattern(int severity, boolean fatal, ServerLevel level) {
-        int tier = fatal ? 2 : Math.max(0, Math.min(2, severity - 1));
+        int tier = fatal ? 2 : Math.max(0, Math.min(1, severity - 1));
         return tier * 8 + level.random.nextInt(8);
     }
 
