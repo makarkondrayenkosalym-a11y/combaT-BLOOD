@@ -42,13 +42,13 @@ public class BloodStainBlockEntity extends BlockEntity {
 
     public String getFreshnessKey(Level world) {
         long age = getAgeSeconds(world);
-        if (age < 10L) {
+        if (age < 15L) {
             return "fresh";
         }
-        if (age < 30L) {
+        if (age < 60L) {
             return "wet";
         }
-        if (age < 60L) {
+        if (age < 180L) {
             return "drying";
         }
         return "old";

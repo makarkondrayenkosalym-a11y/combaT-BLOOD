@@ -28,6 +28,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -67,6 +68,8 @@ public final class CombatEvents {
     private static final String ANIMAL_BLEED_OUT_TOTAL = "combatblood_animal_bleedout_total";
     private static final String ANIMAL_BLEED_DAMAGE_TICKS = "combatblood_animal_bleed_damage_ticks";
     private static final String ANIMAL_BLEED_CAUSED_DEATH = "combatblood_animal_bleed_death";
+    private static final String BLEED_POOL_GROWTH_TICKS = "combatblood_pool_growth_ticks";
+    private static final String BLEED_POOL_GROWTH_STAGE = "combatblood_pool_growth_stage";
 
     private CombatEvents() {
     }
@@ -180,8 +183,23 @@ public final class CombatEvents {
             int baseTicks = CombatBloodConfig.BLEED_DURATION_SECONDS.get() * 20;
             int woundTicks = Math.min(baseTicks * 2, baseTicks + (baseTicks / 4) * (severity - 1));
             woundTicks = Math.max(woundTicks, animalBleedOutTicks);
-            data.putInt(BLEED_TICKS, Math.max(data.getInt(BLEED_TICKS), woundTicks));
+            int previousBleedTicks = data.getInt(BLEED_TICKS);
+            data.putInt(BLEED_TICKS, Math.max(previousBleedTicks, woundTicks));
             data.putInt(BLEED_SEVERITY, severity);
+
+            int maxPoolBlocks = Math.max(1, CombatBloodConfig.MAX_PUDDLE_BLOCKS.get());
+            if (previousBleedTicks <= 0) {
+                data.putInt(BLEED_POOL_GROWTH_STAGE, 0);
+                data.putInt(BLEED_POOL_GROWTH_TICKS,
+                        CombatBloodConfig.BLEED_POOL_GROWTH_INTERVAL_SECONDS.get() * 20);
+            } else {
+                int acceleratedStage = Math.min(maxPoolBlocks - 1,
+                        data.getInt(BLEED_POOL_GROWTH_STAGE) + Math.max(1, hitSeverity));
+                data.putInt(BLEED_POOL_GROWTH_STAGE, acceleratedStage);
+                // Repeated hits make the pool expand sooner instead of waiting for the next interval.
+                data.putInt(BLEED_POOL_GROWTH_TICKS,
+                        Math.min(data.getInt(BLEED_POOL_GROWTH_TICKS), 20));
+            }
 
             Vec3 position = victim.position();
             data.putDouble(LAST_BLEED_X, position.x);
@@ -189,7 +207,8 @@ public final class CombatEvents {
             data.putDouble(LAST_BLEED_Z, position.z);
         }
 
-        float poolDamage = event.getAmount();
+        // Even a modest confirmed hit leaves a visible starting pool; later bleeding expands it.
+        float poolDamage = Math.max(5.0F, event.getAmount());
         if (shotgunHeadshot) {
             poolDamage *= CombatBloodConfig.SHOTGUN_HEADSHOT_POOL_MULTIPLIER.get().floatValue();
         }
@@ -234,6 +253,8 @@ public final class CombatEvents {
 
         if (!CombatBloodConfig.WOUND_TRAILS.get()) {
             data.remove(BLEED_TICKS);
+            data.remove(BLEED_POOL_GROWTH_TICKS);
+            data.remove(BLEED_POOL_GROWTH_STAGE);
             if (!(entity instanceof Animal) || data.getInt(ANIMAL_BLEED_OUT_TICKS) <= 0) {
                 data.remove(BLEED_SEVERITY);
             }
@@ -244,6 +265,8 @@ public final class CombatEvents {
         if (remaining <= 0) {
             if (!(entity instanceof Animal) || data.getInt(ANIMAL_BLEED_OUT_TICKS) <= 0) {
                 data.remove(BLEED_SEVERITY);
+                data.remove(BLEED_POOL_GROWTH_TICKS);
+                data.remove(BLEED_POOL_GROWTH_STAGE);
             }
             return;
         }
@@ -262,6 +285,23 @@ public final class CombatEvents {
             emitBodyBlood(level, entity, bloodColor, severity);
         }
 
+        // Bleeding continues to feed a pool beneath a stationary target.
+        if (CombatBloodConfig.GROUND_STAINS.get()) {
+            int poolCooldown = data.getInt(BLEED_POOL_GROWTH_TICKS);
+            if (poolCooldown <= 10) {
+                int maxPoolBlocks = Math.max(1, CombatBloodConfig.MAX_PUDDLE_BLOCKS.get());
+                int growthStage = Math.max(0,
+                        Math.min(maxPoolBlocks - 1, data.getInt(BLEED_POOL_GROWTH_STAGE)));
+                float growthDamage = 5.0F * (growthStage + 1);
+                placeBloodPool(level, entity.blockPosition(), growthDamage, bloodColor, false);
+                data.putInt(BLEED_POOL_GROWTH_STAGE, Math.min(maxPoolBlocks - 1, growthStage + 1));
+                data.putInt(BLEED_POOL_GROWTH_TICKS,
+                        CombatBloodConfig.BLEED_POOL_GROWTH_INTERVAL_SECONDS.get() * 20);
+            } else {
+                data.putInt(BLEED_POOL_GROWTH_TICKS, poolCooldown - 10);
+            }
+        }
+
         Vec3 current = entity.position();
         Vec3 last = new Vec3(
                 data.getDouble(LAST_BLEED_X),
@@ -269,11 +309,20 @@ public final class CombatEvents {
                 data.getDouble(LAST_BLEED_Z)
         );
 
-        double trailInterval = Math.max(0.5D,
+        double trailInterval = Math.max(0.25D,
                 CombatBloodConfig.BLOOD_TRAIL_INTERVAL_BLOCKS.get() / (0.85D + severity * 0.12D));
-        if (current.distanceToSqr(last) >= trailInterval * trailInterval) {
-            int pattern = (severity - 1) * 8 + level.random.nextInt(8);
-            placeSingleGroundStain(level, entity.blockPosition(), bloodColor, pattern);
+        double travelled = Math.sqrt(current.distanceToSqr(last));
+        if (travelled >= trailInterval) {
+            // Interpolate intermediate marks so a fast-moving target does not leave broken gaps.
+            int marks = Math.min(16, Math.max(1, (int) Math.floor(travelled / trailInterval)));
+            for (int i = 1; i <= marks; i++) {
+                double fraction = Math.min(1.0D, i * trailInterval / travelled);
+                double x = last.x + (current.x - last.x) * fraction;
+                double z = last.z + (current.z - last.z) * fraction;
+                BlockPos markPosition = BlockPos.containing(x, current.y, z);
+                int pattern = (severity - 1) * 8 + level.random.nextInt(8);
+                placeSingleGroundStain(level, markPosition, bloodColor, pattern);
+            }
             data.putDouble(LAST_BLEED_X, current.x);
             data.putDouble(LAST_BLEED_Y, current.y);
             data.putDouble(LAST_BLEED_Z, current.z);
@@ -417,9 +466,15 @@ public final class CombatEvents {
     }
 
     private static boolean causesVisibleWound(DamageSource source) {
-        return source.is(TACZ_BULLETS)
-                || source.getEntity() != null
-                || source.getDirectEntity() != null;
+        Entity direct = source.getDirectEntity();
+        if (source.is(TACZ_BULLETS) || direct instanceof Projectile || isExplosiveDamage(source)) {
+            return true;
+        }
+
+        // Melee hits use the living attacker as their direct entity. Environmental damage,
+        // entity pushing, falls, suffocation and status effects must not start a blood trail.
+        Entity attacker = source.getEntity();
+        return attacker instanceof LivingEntity && direct == attacker;
     }
 
     private static boolean isExplosiveDamage(DamageSource source) {
@@ -514,7 +569,7 @@ public final class CombatEvents {
 
         float amount = damage * CombatBloodConfig.BLOOD_AMOUNT_MULTIPLIER.get().floatValue();
         int tier = getHitSeverity(amount);
-        int blocks = 1 + Math.max(0, (int) Math.floor(amount / 5.0F) - 1);
+        int blocks = 1 + Math.max(0, (int) Math.floor(amount / 5.0F));
         if (explosion && CombatBloodConfig.EXPLOSION_SPLATTER.get()) {
             blocks = Math.max(blocks, 9);
         }
