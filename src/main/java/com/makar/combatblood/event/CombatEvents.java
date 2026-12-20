@@ -86,11 +86,13 @@ public final class CombatEvents {
             if (!Event.class.isAssignableFrom(preEventClass)) {
                 return;
             }
+            @SuppressWarnings("unchecked")
+            Class<Event> typedEventClass = (Class<Event>) preEventClass;
             MinecraftForge.EVENT_BUS.addListener(
                     EventPriority.HIGHEST,
                     false,
-                    (Class) preEventClass,
-                    (Consumer) CombatEvents::captureTaczHeadshot
+                    typedEventClass,
+                    CombatEvents::captureTaczHeadshot
             );
         } catch (ClassNotFoundException ignored) {
             // TaCZ is optional. Vanilla / other projectile hits continue to work.
