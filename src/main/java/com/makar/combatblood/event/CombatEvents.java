@@ -28,12 +28,18 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -68,6 +74,13 @@ public final class CombatEvents {
     private static final String ANIMAL_BLEED_OUT_TOTAL = "combatblood_animal_bleedout_total";
     private static final String ANIMAL_BLEED_DAMAGE_TICKS = "combatblood_animal_bleed_damage_ticks";
     private static final String ANIMAL_BLEED_CAUSED_DEATH = "combatblood_animal_bleed_death";
+    private static final String ANIMAL_ADRENALINE_TICKS = "combatblood_animal_adrenaline_ticks";
+    private static final String BLEED_FATAL_WOUND = "combatblood_bleed_fatal_wound";
+    private static final String BLEED_CREATURE_DESCRIPTION = "combatblood_bleed_creature_description";
+    private static final String VANILLA_HUNT_HEALTH_APPLIED = "combatblood_hunt_health_applied";
+    private static final String FOOTPRINT_CREATURE_DESCRIPTION = "combatblood_footprint_creature_description";
+    private static final String FOOTPRINT_SEVERITY = "combatblood_footprint_severity";
+    private static final String FOOTPRINT_FATAL = "combatblood_footprint_fatal";
     private static final String BLEED_POOL_GROWTH_TICKS = "combatblood_pool_growth_ticks";
     private static final String BLEED_POOL_GROWTH_STAGE = "combatblood_pool_growth_stage";
 
@@ -120,6 +133,34 @@ public final class CombatEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.NORMAL)
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Animal animal)
+                || !CombatBloodConfig.VANILLA_HUNTING_HEALTH_BOOST.get()) {
+            return;
+        }
+        EntityType<?> type = animal.getType();
+        if (type != EntityType.COW && type != EntityType.SHEEP && type != EntityType.PIG) {
+            return;
+        }
+        AttributeInstance maxHealth = animal.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth == null) {
+            return;
+        }
+        double configuredHealth = CombatBloodConfig.VANILLA_HUNTING_ANIMAL_HEALTH.get();
+        CompoundTag data = animal.getPersistentData();
+        if (!data.getBoolean(VANILLA_HUNT_HEALTH_APPLIED)) {
+            maxHealth.setBaseValue(configuredHealth);
+            animal.setHealth((float) configuredHealth);
+            data.putBoolean(VANILLA_HUNT_HEALTH_APPLIED, true);
+        } else {
+            maxHealth.setBaseValue(configuredHealth);
+            if (animal.getHealth() > configuredHealth) {
+                animal.setHealth((float) configuredHealth);
+            }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.NORMAL)
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide || !(victim.level() instanceof ServerLevel level)
@@ -151,7 +192,19 @@ public final class CombatEvents {
         float scaledDamage = event.getAmount() * CombatBloodConfig.BLOOD_AMOUNT_MULTIPLIER.get().floatValue();
         int hitSeverity = getHitSeverity(scaledDamage);
         CompoundTag data = victim.getPersistentData();
-        int severity = Math.min(3, Math.max(data.getInt(BLEED_SEVERITY), hitSeverity));
+        boolean continuingWound = data.getInt(BLEED_TICKS) > 0
+                || data.getInt(ANIMAL_BLEED_OUT_TICKS) > 0;
+        int previousSeverity = continuingWound ? data.getInt(BLEED_SEVERITY) : 0;
+        int severity = Math.min(3, Math.max(previousSeverity, hitSeverity));
+        if (!continuingWound) {
+            data.putBoolean(BLEED_FATAL_WOUND, false);
+        }
+        boolean fatalWound = data.getBoolean(BLEED_FATAL_WOUND)
+                || event.getAmount() >= victim.getHealth()
+                || (victim instanceof Animal && CombatBloodConfig.ANIMAL_BLEED_OUT.get() && severity >= 3);
+        data.putBoolean(BLEED_FATAL_WOUND, fatalWound);
+        String creatureDescriptionId = victim.getType().getDescriptionId();
+        data.putString(BLEED_CREATURE_DESCRIPTION, creatureDescriptionId);
 
         double impactY = getImpactY(source, victim);
         if (CombatBloodConfig.BLOOD_PARTICLES.get()) {
@@ -212,8 +265,11 @@ public final class CombatEvents {
         if (shotgunHeadshot) {
             poolDamage *= CombatBloodConfig.SHOTGUN_HEADSHOT_POOL_MULTIPLIER.get().floatValue();
         }
-        placeBloodPool(level, victim.blockPosition(), poolDamage, bloodColor, false);
-        placeWallStain(level, victim, source, bloodColor, getPattern(scaledDamage));
+        int woundPattern = getWoundPattern(severity, fatalWound, level);
+        placeBloodPool(level, victim.blockPosition(), poolDamage, bloodColor, false,
+                creatureDescriptionId, severity, fatalWound);
+        placeWallStain(level, victim, source, bloodColor, woundPattern,
+                creatureDescriptionId, severity, fatalWound);
 
         if (victim instanceof Animal animal && CombatBloodConfig.ANIMAL_FLEEING.get()) {
             startAnimalPanic(animal, source, severity);
@@ -236,6 +292,7 @@ public final class CombatEvents {
         }
 
         if (entity instanceof Animal animal) {
+            tickAnimalAdrenaline(animal, data);
             if (CombatBloodConfig.ANIMAL_FLEEING.get()) {
                 tickAnimalPanic(animal, data);
             } else if (data.getInt(PANIC_TICKS) > 0) {
@@ -267,17 +324,14 @@ public final class CombatEvents {
                 data.remove(BLEED_SEVERITY);
                 data.remove(BLEED_POOL_GROWTH_TICKS);
                 data.remove(BLEED_POOL_GROWTH_STAGE);
+                data.remove(BLEED_FATAL_WOUND);
+                data.remove(BLEED_CREATURE_DESCRIPTION);
             }
             return;
         }
 
         int severity = Math.max(1, Math.min(3, data.getInt(BLEED_SEVERITY)));
         data.putInt(BLEED_TICKS, Math.max(0, remaining - 10));
-
-        if (entity instanceof Animal animal && CombatBloodConfig.ANIMAL_INJURY_FATIGUE.get()) {
-            animal.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                    25, 0, true, false, false));
-        }
 
         int bloodColor = getBloodColor(entity);
         if (bloodColor >= 0 && CombatBloodConfig.BLOOD_PARTICLES.get()
@@ -293,7 +347,9 @@ public final class CombatEvents {
                 int growthStage = Math.max(0,
                         Math.min(maxPoolBlocks - 1, data.getInt(BLEED_POOL_GROWTH_STAGE)));
                 float growthDamage = 5.0F * (growthStage + 2);
-                placeBloodPool(level, entity.blockPosition(), growthDamage, bloodColor, false);
+                placeBloodPool(level, entity.blockPosition(), growthDamage, bloodColor, false,
+                        data.getString(BLEED_CREATURE_DESCRIPTION), severity,
+                        data.getBoolean(BLEED_FATAL_WOUND));
                 data.putInt(BLEED_POOL_GROWTH_STAGE, Math.min(maxPoolBlocks - 1, growthStage + 1));
                 data.putInt(BLEED_POOL_GROWTH_TICKS,
                         CombatBloodConfig.BLEED_POOL_GROWTH_INTERVAL_SECONDS.get() * 20);
@@ -320,8 +376,10 @@ public final class CombatEvents {
                 double x = last.x + (current.x - last.x) * fraction;
                 double z = last.z + (current.z - last.z) * fraction;
                 BlockPos markPosition = BlockPos.containing(x, current.y, z);
-                int pattern = (severity - 1) * 8 + level.random.nextInt(8);
-                placeSingleGroundStain(level, markPosition, bloodColor, pattern);
+                int pattern = getWoundPattern(severity, data.getBoolean(BLEED_FATAL_WOUND), level);
+                placeSingleGroundStain(level, markPosition, bloodColor, pattern,
+                        data.getString(BLEED_CREATURE_DESCRIPTION), severity,
+                        data.getBoolean(BLEED_FATAL_WOUND));
             }
             data.putDouble(LAST_BLEED_X, current.x);
             data.putDouble(LAST_BLEED_Y, current.y);
@@ -353,40 +411,48 @@ public final class CombatEvents {
         float deathAmount = explosion ? 40.0F
                 : bledOut ? 14.0F
                 : Math.max(5.0F, severity * 4.5F);
-        placeBloodPool(level, entity.blockPosition(), deathAmount, bloodColor, explosion);
-        placeWallStain(level, entity, event.getSource(), bloodColor, getPattern(deathAmount));
+        String creatureDescriptionId = entity.getType().getDescriptionId();
+        int deathPattern = getWoundPattern(severity, true, level);
+        placeBloodPool(level, entity.blockPosition(), deathAmount, bloodColor, explosion,
+                creatureDescriptionId, severity, true);
+        placeWallStain(level, entity, event.getSource(), bloodColor, deathPattern,
+                creatureDescriptionId, severity, true);
     }
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
-                || player.level().isClientSide || !CombatBloodConfig.PLAYER_BLOODY_FOOTPRINTS.get()) {
+                || player.level().isClientSide) {
             return;
         }
-
+        if (player.tickCount % 10 == 0 && CombatBloodConfig.BLOOD_INSPECTION_HINT.get()) {
+            tickBloodInspection(player);
+        }
+        if (!CombatBloodConfig.PLAYER_BLOODY_FOOTPRINTS.get()) {
+            return;
+        }
         CompoundTag data = player.getPersistentData();
         BlockPos feetPos = player.blockPosition();
         boolean standingInBlood = player.level().getBlockState(feetPos).is(ModBlocks.BLOOD_STAIN.get())
                 && player.level().getBlockEntity(feetPos) instanceof BloodStainBlockEntity;
-
         if (standingInBlood && !data.getBoolean(WAS_IN_BLOOD)) {
             BloodStainBlockEntity stain = (BloodStainBlockEntity) player.level().getBlockEntity(feetPos);
             data.putInt(FOOTPRINTS_LEFT, CombatBloodConfig.PLAYER_FOOTPRINT_COUNT.get());
             data.putInt(FOOTPRINT_COLOR, stain.getBloodColor());
+            data.putString(FOOTPRINT_CREATURE_DESCRIPTION, stain.getCreatureDescriptionId());
+            data.putInt(FOOTPRINT_SEVERITY, stain.getWoundSeverity());
+            data.putBoolean(FOOTPRINT_FATAL, stain.isFatalWound());
         }
         data.putBoolean(WAS_IN_BLOOD, standingInBlood);
-
         int cooldown = data.getInt(FOOTPRINT_COOLDOWN);
         if (cooldown > 0) {
             data.putInt(FOOTPRINT_COOLDOWN, cooldown - 1);
             return;
         }
-
         int left = data.getInt(FOOTPRINTS_LEFT);
         if (left <= 0 || !player.onGround() || player.getDeltaMovement().horizontalDistanceSqr() < 0.0025D) {
             return;
         }
-
         Vec3 movement = player.getDeltaMovement();
         double length = Math.sqrt(movement.x * movement.x + movement.z * movement.z);
         if (length < 0.001D) {
@@ -397,13 +463,15 @@ public final class CombatEvents {
         if (length < 0.001D) {
             return;
         }
-
         int backX = (int) Math.round(-movement.x / length);
         int backZ = (int) Math.round(-movement.z / length);
         BlockPos footprintPos = feetPos.offset(backX, 0, backZ);
-        int pattern = player.level().random.nextInt(8);
+        int pattern = data.getBoolean(FOOTPRINT_FATAL)
+                ? 16 + player.level().random.nextInt(8) : player.level().random.nextInt(8);
         if (placeSingleGroundStain((ServerLevel) player.level(), footprintPos,
-                data.getInt(FOOTPRINT_COLOR), pattern)) {
+                data.getInt(FOOTPRINT_COLOR), pattern,
+                data.getString(FOOTPRINT_CREATURE_DESCRIPTION),
+                data.getInt(FOOTPRINT_SEVERITY), data.getBoolean(FOOTPRINT_FATAL))) {
             data.putInt(FOOTPRINTS_LEFT, left - 1);
             data.putInt(FOOTPRINT_COOLDOWN, CombatBloodConfig.PLAYER_FOOTPRINT_INTERVAL_TICKS.get());
         }
@@ -415,14 +483,45 @@ public final class CombatEvents {
                 || !CombatBloodConfig.BLOOD_INSPECTION_HINT.get()) {
             return;
         }
-
         if (event.getLevel().getBlockEntity(event.getPos()) instanceof BloodStainBlockEntity stain) {
-            long age = stain.getAgeSeconds(event.getLevel());
-            Component freshness = Component.translatable(
-                    "combatblood.stain.freshness." + stain.getFreshnessKey(event.getLevel()));
-            event.getEntity().displayClientMessage(
-                    Component.translatable("combatblood.stain.inspect", freshness, age), true);
+            displayBloodInspection(event.getEntity(), stain, event.getLevel());
         }
+    }
+
+    private static void tickBloodInspection(ServerPlayer player) {
+        HitResult hit = player.pick(6.0D, 1.0F, false);
+        if (hit.getType() != HitResult.Type.BLOCK || !(hit instanceof BlockHitResult blockHit)) {
+            return;
+        }
+        if (player.level().getBlockEntity(blockHit.getBlockPos()) instanceof BloodStainBlockEntity stain) {
+            displayBloodInspection(player, stain, player.level());
+        }
+    }
+
+    private static void displayBloodInspection(Player player, BloodStainBlockEntity stain,
+                                               net.minecraft.world.level.Level level) {
+        Component creature = stain.getCreatureDescriptionId().isBlank()
+                ? Component.translatable("combatblood.stain.source.unknown")
+                : Component.translatable(stain.getCreatureDescriptionId());
+        int severityValue = stain.getWoundSeverity();
+        String severityKey = switch (severityValue) {
+            case 1 -> "light";
+            case 2 -> "moderate";
+            case 3 -> "severe";
+            default -> "unknown";
+        };
+        String fatalityKey = severityValue <= 0 ? "unknown"
+                : stain.isFatalWound() ? "fatal" : "nonfatal";
+        Component freshness = Component.translatable(
+                "combatblood.stain.freshness." + stain.getFreshnessKey(level));
+        player.displayClientMessage(Component.translatable(
+                "combatblood.stain.inspect_detail",
+                creature,
+                Component.translatable("combatblood.stain.severity." + severityKey),
+                Component.translatable("combatblood.stain.fatality." + fatalityKey),
+                freshness,
+                stain.getAgeSeconds(level)
+        ), true);
     }
 
     private static boolean isShotgunGun(String gunId) {
@@ -562,27 +661,21 @@ public final class CombatEvents {
     }
 
     private static void placeBloodPool(ServerLevel level, BlockPos center, float damage,
-                                       int color, boolean explosion) {
-        if (!CombatBloodConfig.GROUND_STAINS.get()) {
-            return;
-        }
-
+                                       int color, boolean explosion, String creatureDescriptionId,
+                                       int severity, boolean fatal) {
+        if (!CombatBloodConfig.GROUND_STAINS.get()) return;
         float amount = damage * CombatBloodConfig.BLOOD_AMOUNT_MULTIPLIER.get().floatValue();
-        int tier = getHitSeverity(amount);
+        int visualTier = fatal ? 2 : Math.max(0, Math.min(2, severity - 1));
         int blocks = 1 + Math.max(0, (int) Math.floor(amount / 5.0F));
-        if (explosion && CombatBloodConfig.EXPLOSION_SPLATTER.get()) {
-            blocks = Math.max(blocks, 9);
-        }
+        if (explosion && CombatBloodConfig.EXPLOSION_SPLATTER.get()) blocks = Math.max(blocks, 9);
         blocks = Math.min(blocks, CombatBloodConfig.MAX_PUDDLE_BLOCKS.get());
 
         List<BlockPos> placed = new ArrayList<>();
-        int firstPattern = (tier - 1) * 8 + level.random.nextInt(8);
-        if (placeSingleGroundStain(level, center, color, firstPattern)) {
+        int firstPattern = visualTier * 8 + level.random.nextInt(8);
+        if (placeSingleGroundStain(level, center, color, firstPattern,
+                creatureDescriptionId, severity, fatal)) {
             placed.add(center.immutable());
         }
-
-        // Count the already-connected pool first. Growth steps expand the same puddle
-        // instead of repeatedly building unrelated little splashes around the center.
         for (int index = 0; index < placed.size() && placed.size() < blocks; index++) {
             BlockPos anchor = placed.get(index);
             for (Direction direction : Direction.Plane.HORIZONTAL) {
@@ -590,119 +683,88 @@ public final class CombatEvents {
                 if (level.getBlockState(neighbor).is(ModBlocks.BLOOD_STAIN.get())
                         && !placed.contains(neighbor)) {
                     placed.add(neighbor.immutable());
-                    if (placed.size() >= blocks) {
-                        break;
-                    }
+                    if (placed.size() >= blocks) break;
                 }
             }
         }
-
         int attempts = Math.max(10, blocks * 8);
         while (placed.size() < blocks && attempts-- > 0) {
             BlockPos anchor = placed.isEmpty() ? center : placed.get(level.random.nextInt(placed.size()));
             Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(level.random);
             BlockPos candidate = anchor.relative(direction);
             if (explosion && level.random.nextBoolean()) {
-                Direction second = Direction.Plane.HORIZONTAL.getRandomDirection(level.random);
-                candidate = candidate.relative(second);
+                candidate = candidate.relative(Direction.Plane.HORIZONTAL.getRandomDirection(level.random));
             }
-            int pattern = (tier - 1) * 8 + level.random.nextInt(8);
-            if (placeSingleGroundStain(level, candidate, color, pattern)
-                    && !placed.contains(candidate)) {
+            int pattern = visualTier * 8 + level.random.nextInt(8);
+            if (placeSingleGroundStain(level, candidate, color, pattern,
+                    creatureDescriptionId, severity, fatal) && !placed.contains(candidate)) {
                 placed.add(candidate.immutable());
             }
         }
     }
 
-    private static boolean placeSingleGroundStain(ServerLevel level, BlockPos position, int color, int pattern) {
+    private static boolean placeSingleGroundStain(ServerLevel level, BlockPos position, int color, int pattern,
+                                                   String creatureDescriptionId, int severity, boolean fatal) {
         BlockPos stainPosition = position.immutable();
         BlockPos groundPosition = stainPosition.below();
         BlockState ground = level.getBlockState(groundPosition);
-        if (!ground.isFaceSturdy(level, groundPosition, Direction.UP)) {
-            return false;
-        }
-
+        if (!ground.isFaceSturdy(level, groundPosition, Direction.UP)) return false;
         BlockState current = level.getBlockState(stainPosition);
         if (current.is(ModBlocks.BLOOD_STAIN.get())) {
             int oldPattern = current.getValue(BloodStainBlock.PATTERN);
-            int oldTier = oldPattern / 8;
-            int newTier = pattern / 8;
-            int chosenTier = Math.max(oldTier, newTier);
+            int chosenTier = fatal ? 2 : Math.max(oldPattern / 8, pattern / 8);
             int mergedPattern = chosenTier * 8 + level.random.nextInt(8);
             level.setBlock(stainPosition, current.setValue(BloodStainBlock.PATTERN, mergedPattern), 3);
             if (level.getBlockEntity(stainPosition) instanceof BloodStainBlockEntity stain) {
-                stain.setBlood(color);
+                stain.setBlood(color, creatureDescriptionId, severity, fatal);
             }
             level.scheduleTick(stainPosition, ModBlocks.BLOOD_STAIN.get(),
                     Math.min(200, CombatBloodConfig.STAIN_LIFETIME_SECONDS.get() * 20));
             return true;
         }
-
-        if (!(current.isAir() || current.canBeReplaced()) || !level.getFluidState(stainPosition).isEmpty()) {
-            return false;
-        }
-
+        if (!(current.isAir() || current.canBeReplaced()) || !level.getFluidState(stainPosition).isEmpty()) return false;
         BlockState state = ModBlocks.BLOOD_STAIN.get().defaultBlockState()
                 .setValue(BloodStainBlock.PATTERN, Math.floorMod(pattern, 24));
-        if (!level.setBlock(stainPosition, state, 3)) {
-            return false;
-        }
+        if (!level.setBlock(stainPosition, state, 3)) return false;
         if (level.getBlockEntity(stainPosition) instanceof BloodStainBlockEntity stain) {
-            stain.setBlood(color);
+            stain.setBlood(color, creatureDescriptionId, severity, fatal);
         }
         return true;
     }
 
     private static void placeWallStain(ServerLevel level, LivingEntity target, DamageSource source,
-                                       int color, int pattern) {
-        if (!CombatBloodConfig.WALL_STAINS.get()) {
-            return;
-        }
-
+                                       int color, int pattern, String creatureDescriptionId,
+                                       int severity, boolean fatal) {
+        if (!CombatBloodConfig.WALL_STAINS.get()) return;
         Entity threat = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
-        if (threat == null || threat == target) {
-            return;
-        }
-
+        if (threat == null || threat == target) return;
         Vec3 away = target.position().subtract(threat.position());
-        if (Math.abs(away.x) + Math.abs(away.z) < 0.001D) {
-            return;
-        }
-
+        if (Math.abs(away.x) + Math.abs(away.z) < 0.001D) return;
         Direction wallDirection = Math.abs(away.x) > Math.abs(away.z)
                 ? (away.x >= 0.0D ? Direction.EAST : Direction.WEST)
                 : (away.z >= 0.0D ? Direction.SOUTH : Direction.NORTH);
-
         BlockPos stainPosition = target.blockPosition().above();
         BlockPos wallPosition = stainPosition.relative(wallDirection);
         BlockState wall = level.getBlockState(wallPosition);
-        if (!wall.isFaceSturdy(level, wallPosition, wallDirection.getOpposite())) {
-            return;
-        }
-
+        if (!wall.isFaceSturdy(level, wallPosition, wallDirection.getOpposite())) return;
         BlockState current = level.getBlockState(stainPosition);
         if (current.is(ModBlocks.BLOOD_WALL_STAIN.get())) {
             int variant = Math.floorMod(pattern + level.random.nextInt(8), 24);
-            BlockState updated = current.setValue(BloodWallStainBlock.PATTERN, variant);
-            level.setBlock(stainPosition, updated, 3);
+            level.setBlock(stainPosition, current.setValue(BloodWallStainBlock.PATTERN, variant), 3);
             if (level.getBlockEntity(stainPosition) instanceof BloodStainBlockEntity stain) {
-                stain.setBlood(color);
+                stain.setBlood(color, creatureDescriptionId, severity, fatal);
             }
             level.scheduleTick(stainPosition, ModBlocks.BLOOD_WALL_STAIN.get(),
                     Math.min(200, CombatBloodConfig.STAIN_LIFETIME_SECONDS.get() * 20));
             return;
         }
-
-        if (!(current.isAir() || current.canBeReplaced()) || !level.getFluidState(stainPosition).isEmpty()) {
-            return;
-        }
-
+        if (!(current.isAir() || current.canBeReplaced()) || !level.getFluidState(stainPosition).isEmpty()) return;
         BlockState stainState = ModBlocks.BLOOD_WALL_STAIN.get().defaultBlockState()
                 .setValue(BloodWallStainBlock.FACING, wallDirection)
                 .setValue(BloodWallStainBlock.PATTERN, Math.floorMod(pattern + level.random.nextInt(8), 24));
         if (level.setBlock(stainPosition, stainState, 3)
                 && level.getBlockEntity(stainPosition) instanceof BloodStainBlockEntity stain) {
-            stain.setBlood(color);
+            stain.setBlood(color, creatureDescriptionId, severity, fatal);
         }
     }
 
@@ -743,8 +805,9 @@ public final class CombatEvents {
         int total = Math.max(1, data.getInt(ANIMAL_BLEED_OUT_TOTAL));
         double progress = 1.0D - (remaining / (double) total);
 
-        if (CombatBloodConfig.ANIMAL_INJURY_FATIGUE.get()) {
-            int slownessAmplifier = progress >= 0.80D ? 2 : progress >= 0.55D ? 1
+        if (CombatBloodConfig.ANIMAL_INJURY_FATIGUE.get()
+                && data.getInt(ANIMAL_ADRENALINE_TICKS) <= 0) {
+            int slownessAmplifier = progress >= 0.75D ? 2 : progress >= 0.50D ? 1
                     : progress >= 0.25D ? 0 : -1;
             if (slownessAmplifier >= 0) {
                 animal.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
@@ -792,12 +855,30 @@ public final class CombatEvents {
         }
     }
 
+    private static int getWoundPattern(int severity, boolean fatal, ServerLevel level) {
+        int tier = fatal ? 2 : Math.max(0, Math.min(2, severity - 1));
+        return tier * 8 + level.random.nextInt(8);
+    }
+
+    private static void tickAnimalAdrenaline(Animal animal, CompoundTag data) {
+        int remaining = data.getInt(ANIMAL_ADRENALINE_TICKS);
+        if (remaining <= 0) return;
+        if (CombatBloodConfig.ANIMAL_FLEEING.get()) {
+            animal.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20, 1, true, false, false));
+        }
+        data.putInt(ANIMAL_ADRENALINE_TICKS, Math.max(0, remaining - 10));
+    }
+
     private static void startAnimalPanic(Animal animal, DamageSource source, int severity) {
         CompoundTag data = animal.getPersistentData();
         int durationSeconds = Math.min(60,
                 CombatBloodConfig.ANIMAL_FLEE_DURATION_SECONDS.get() * severity);
         data.putInt(PANIC_TICKS, durationSeconds * 20);
         data.putInt(PANIC_SEVERITY, severity);
+        if (data.getInt(ANIMAL_ADRENALINE_TICKS) <= 0) {
+            data.putInt(ANIMAL_ADRENALINE_TICKS,
+                    CombatBloodConfig.ANIMAL_ADRENALINE_DURATION_SECONDS.get() * 20);
+        }
 
         Entity attacker = source.getEntity();
         if (attacker != null && attacker != animal) {

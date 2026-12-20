@@ -111,7 +111,19 @@ public final class CombatBloodConfig {
 
     public static final ForgeConfigSpec.DoubleValue ANIMAL_FLEE_SPEED = BUILDER
             .comment("Navigation speed used by fleeing animals.")
-            .defineInRange("animalFleeSpeed", 1.35D, 0.5D, 3.0D);
+            .defineInRange("animalFleeSpeed", 1.55D, 1.45D, 3.0D);
+
+    public static final ForgeConfigSpec.IntValue ANIMAL_ADRENALINE_DURATION_SECONDS = BUILDER
+            .comment("Seconds an animal gets a strong escape burst immediately after being wounded.")
+            .defineInRange("animalAdrenalineDurationSeconds", 12, 5, 30);
+
+    public static final ForgeConfigSpec.BooleanValue VANILLA_HUNTING_HEALTH_BOOST = BUILDER
+            .comment("Give vanilla cows, sheep and pigs more health for hunting gameplay.")
+            .define("vanillaHuntingHealthBoost", true);
+
+    public static final ForgeConfigSpec.IntValue VANILLA_HUNTING_ANIMAL_HEALTH = BUILDER
+            .comment("Maximum health for vanilla cows, sheep and pigs.")
+            .defineInRange("vanillaHuntingAnimalHealth", 40, 10, 100);
 
     public static final ForgeConfigSpec.IntValue ANIMAL_FLEE_DURATION_SECONDS = BUILDER
             .comment("Base time an animal remains frightened after a hit. Severe wounds extend it.")
