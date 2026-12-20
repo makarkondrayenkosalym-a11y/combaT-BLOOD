@@ -63,7 +63,9 @@ public class BloodWallStainBlock extends Block implements EntityBlock {
             if (age >= lifetime) {
                 level.removeBlock(pos, false);
             } else {
-                level.scheduleTick(pos, this, (int) Math.max(1L, lifetime - age));
+                // Refresh the chunk tint periodically so the stain visibly darkens as it dries.
+                level.sendBlockUpdated(pos, state, state, 3);
+                level.scheduleTick(pos, this, (int) Math.max(1L, Math.min(200L, lifetime - age)));
             }
         } else {
             level.removeBlock(pos, false);

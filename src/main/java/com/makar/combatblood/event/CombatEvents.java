@@ -450,7 +450,7 @@ public final class CombatEvents {
                 stain.setBlood(color);
             }
             level.scheduleTick(stainPosition, ModBlocks.BLOOD_STAIN.get(),
-                    CombatBloodConfig.STAIN_LIFETIME_SECONDS.get() * 20);
+                    Math.min(200, CombatBloodConfig.STAIN_LIFETIME_SECONDS.get() * 20));
             return true;
         }
 
@@ -505,7 +505,7 @@ public final class CombatEvents {
                 stain.setBlood(color);
             }
             level.scheduleTick(stainPosition, ModBlocks.BLOOD_WALL_STAIN.get(),
-                    CombatBloodConfig.STAIN_LIFETIME_SECONDS.get() * 20);
+                    Math.min(200, CombatBloodConfig.STAIN_LIFETIME_SECONDS.get() * 20));
             return;
         }
 
