@@ -116,7 +116,7 @@ public final class CombatEvents {
             data.putDouble(LAST_BLEED_Z, position.z);
         }
 
-        placeBloodPool(level, victim.blockPosition(), scaledDamage, bloodColor, isExplosiveDamage(source));
+        placeBloodPool(level, victim.blockPosition(), event.getAmount(), bloodColor, false);
         placeWallStain(level, victim, source, bloodColor, getPattern(scaledDamage));
 
         if (victim instanceof Animal animal && CombatBloodConfig.ANIMAL_FLEEING.get()) {

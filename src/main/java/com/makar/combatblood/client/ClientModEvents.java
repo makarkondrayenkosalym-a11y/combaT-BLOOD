@@ -25,7 +25,7 @@ public final class ClientModEvents {
             Minecraft.getInstance().getBlockColors().register((state, level, pos, tintIndex) -> {
                 if (level != null && pos != null
                         && level.getBlockEntity(pos) instanceof BloodStainBlockEntity stain) {
-                    return stain.getRenderColor(level);
+                    return stain.getRenderColor();
                 }
                 return 0x8B1018;
             }, ModBlocks.BLOOD_STAIN.get(), ModBlocks.BLOOD_WALL_STAIN.get());

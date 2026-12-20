@@ -30,7 +30,7 @@ public class BloodStainBlockEntity extends BlockEntity {
     }
 
     public long getAgeTicks(Level world) {
-        if (world == null || placedAtGameTime <= 0L) {
+        if (world == null) {
             return 0L;
         }
         return Math.max(0L, world.getGameTime() - placedAtGameTime);
@@ -54,7 +54,8 @@ public class BloodStainBlockEntity extends BlockEntity {
         return "old";
     }
 
-    public int getRenderColor(Level world) {
+    public int getRenderColor() {
+        Level world = this.level;
         int stage = switch (getFreshnessKey(world)) {
             case "fresh" -> 0;
             case "wet" -> 1;
