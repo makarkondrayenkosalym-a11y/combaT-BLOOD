@@ -292,7 +292,7 @@ public final class CombatEvents {
                 int maxPoolBlocks = Math.max(1, CombatBloodConfig.MAX_PUDDLE_BLOCKS.get());
                 int growthStage = Math.max(0,
                         Math.min(maxPoolBlocks - 1, data.getInt(BLEED_POOL_GROWTH_STAGE)));
-                float growthDamage = 5.0F * (growthStage + 1);
+                float growthDamage = 5.0F * (growthStage + 2);
                 placeBloodPool(level, entity.blockPosition(), growthDamage, bloodColor, false);
                 data.putInt(BLEED_POOL_GROWTH_STAGE, Math.min(maxPoolBlocks - 1, growthStage + 1));
                 data.putInt(BLEED_POOL_GROWTH_TICKS,
@@ -581,6 +581,22 @@ public final class CombatEvents {
             placed.add(center.immutable());
         }
 
+        // Count the already-connected pool first. Growth steps expand the same puddle
+        // instead of repeatedly building unrelated little splashes around the center.
+        for (int index = 0; index < placed.size() && placed.size() < blocks; index++) {
+            BlockPos anchor = placed.get(index);
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos neighbor = anchor.relative(direction);
+                if (level.getBlockState(neighbor).is(ModBlocks.BLOOD_STAIN.get())
+                        && !placed.contains(neighbor)) {
+                    placed.add(neighbor.immutable());
+                    if (placed.size() >= blocks) {
+                        break;
+                    }
+                }
+            }
+        }
+
         int attempts = Math.max(10, blocks * 8);
         while (placed.size() < blocks && attempts-- > 0) {
             BlockPos anchor = placed.isEmpty() ? center : placed.get(level.random.nextInt(placed.size()));
@@ -591,10 +607,9 @@ public final class CombatEvents {
                 candidate = candidate.relative(second);
             }
             int pattern = (tier - 1) * 8 + level.random.nextInt(8);
-            if (placeSingleGroundStain(level, candidate, color, pattern)) {
-                if (!placed.contains(candidate)) {
-                    placed.add(candidate.immutable());
-                }
+            if (placeSingleGroundStain(level, candidate, color, pattern)
+                    && !placed.contains(candidate)) {
+                placed.add(candidate.immutable());
             }
         }
     }
