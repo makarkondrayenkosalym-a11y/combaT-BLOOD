@@ -17,7 +17,7 @@ public class BloodStainBlock extends Block {
                 .instabreak()
                 .noOcclusion()
                 .pushReaction(PushReaction.DESTROY)
-                .sound(SoundType.SLIME));
+                .sound(SoundType.SLIME_BLOCK));
     }
 
     @Override
