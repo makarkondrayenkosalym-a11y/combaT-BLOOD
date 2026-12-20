@@ -17,8 +17,12 @@ public final class CombatBloodConfig {
             .comment("Place temporary blood marks on solid ground.")
             .define("groundStains", true);
 
+    public static final ForgeConfigSpec.BooleanValue WALL_STAINS = BUILDER
+            .comment("Place a temporary blood decal on a nearby wall behind a hit entity.")
+            .define("wallStains", true);
+
     public static final ForgeConfigSpec.IntValue STAIN_LIFETIME_SECONDS = BUILDER
-            .comment("How long a ground blood mark remains, in seconds.")
+            .comment("How long a ground or wall blood mark remains, in seconds.")
             .defineInRange("stainLifetimeSeconds", 8, 1, 60);
 
     public static final ForgeConfigSpec.DoubleValue BLOOD_TRAIL_INTERVAL_BLOCKS = BUILDER

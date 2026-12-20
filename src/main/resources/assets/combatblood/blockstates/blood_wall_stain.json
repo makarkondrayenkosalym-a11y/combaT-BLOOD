@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "facing=north": [
+      { "model": "combatblood:block/blood_wall_stain_1", "weight": 4 },
+      { "model": "combatblood:block/blood_wall_stain_2", "weight": 3 },
+      { "model": "combatblood:block/blood_wall_stain_3", "weight": 2 }
+    ],
+    "facing=east": [
+      { "model": "combatblood:block/blood_wall_stain_1", "y": 90, "weight": 4 },
+      { "model": "combatblood:block/blood_wall_stain_2", "y": 90, "weight": 3 },
+      { "model": "combatblood:block/blood_wall_stain_3", "y": 90, "weight": 2 }
+    ],
+    "facing=south": [
+      { "model": "combatblood:block/blood_wall_stain_1", "y": 180, "weight": 4 },
+      { "model": "combatblood:block/blood_wall_stain_2", "y": 180, "weight": 3 },
+      { "model": "combatblood:block/blood_wall_stain_3", "y": 180, "weight": 2 }
+    ],
+    "facing=west": [
+      { "model": "combatblood:block/blood_wall_stain_1", "y": 270, "weight": 4 },
+      { "model": "combatblood:block/blood_wall_stain_2", "y": 270, "weight": 3 },
+      { "model": "combatblood:block/blood_wall_stain_3", "y": 270, "weight": 2 }
+    ]
+  }
+}

@@ -8,7 +8,7 @@ Standalone Forge mod for **Minecraft 1.20.1**, **Forge 47.2.0**, and **Java 17**
 - TaCZ bullet hits are identified through the optional `tacz:bullets` damage-type tag.
 - Environmental damage such as fire, falls, drowning, and poison does not create visible blood effects.
 - TaCZ hits in the upper head zone receive a configurable damage multiplier and a small critical-hit visual.
-- Temporary, flat blood marks on solid ground. Marks disappear automatically after the configured lifetime.
+- Temporary blood marks on solid ground and wall decals when a nearby surface is behind the wounded entity. Both disappear automatically after the configured lifetime.
 - Three pixel-art blood mark variants are selected at random, so trails do not look like a repeated stamp.
 - Wounded living entities leave particles and ground marks while moving.
 - Animals remember the direction of the threat and keep trying to escape for a configurable time instead of receiving only one flee command.
@@ -24,6 +24,7 @@ The common config is generated at `config/combatblood-common.toml`.
 | `bloodParticles` | `true` | Impact and wound particles |
 | `impactParticleCount` | `10` | Particles on an ordinary hit |
 | `groundStains` | `true` | Temporary ground marks |
+| `wallStains` | `true` | Temporary wall decals behind hit entities |
 | `stainLifetimeSeconds` | `8` | Mark lifetime (1–60 seconds) |
 | `bloodTrailIntervalBlocks` | `1.5` | Distance between trail marks |
 | `headshotMultiplier` | `1.8` | TaCZ bullet headshot damage multiplier |
@@ -43,4 +44,4 @@ For multiplayer, install the mod on both the server and each client.
 
 ## Planned follow-ups
 
-Dedicated limb damage/visuals, more detailed hit zones for melee weapons, wall decals, and ragdoll-style death animation are not part of this milestone yet. They will be considered after more in-game testing.
+Dedicated limb damage/visuals, more detailed hit zones for melee weapons, and ragdoll-style death animation are not part of this milestone yet. They will be considered after more in-game testing.

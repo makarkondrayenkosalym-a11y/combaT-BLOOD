@@ -3,6 +3,7 @@ package com.makar.combatblood.event;
 import com.makar.combatblood.CombatBloodMod;
 import com.makar.combatblood.config.CombatBloodConfig;
 import com.makar.combatblood.registry.ModBlocks;
+import com.makar.combatblood.world.BloodWallStainBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -92,6 +93,7 @@ public final class CombatEvents {
         }
 
         placeGroundStain(level, victim.blockPosition());
+        placeWallStain(level, victim, source);
 
         if (victim instanceof Animal animal && CombatBloodConfig.ANIMAL_FLEEING.get()) {
             startAnimalPanic(animal, source);
@@ -124,8 +126,6 @@ public final class CombatEvents {
         data.putInt(BLEED_TICKS, Math.max(0, remaining - 10));
 
         if (entity instanceof Animal animal && CombatBloodConfig.ANIMAL_INJURY_FATIGUE.get()) {
-            // A short hidden effect is refreshed while the wound trail is active.
-            // It makes a wounded animal a little easier to follow without stopping its escape.
             animal.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                     25, 0, true, false, false));
         }
@@ -164,6 +164,7 @@ public final class CombatEvents {
             spawnImpact(level, entity, entity.getY() + entity.getBbHeight() * 0.45D, 20);
         }
         placeGroundStain(level, entity.blockPosition());
+        placeWallStain(level, entity, event.getSource());
     }
 
     private static boolean causesVisibleWound(DamageSource source) {
@@ -226,6 +227,45 @@ public final class CombatEvents {
         }
 
         level.setBlock(stainPosition, ModBlocks.BLOOD_STAIN.get().defaultBlockState(), 3);
+    }
+
+    private static void placeWallStain(ServerLevel level, LivingEntity target, DamageSource source) {
+        if (!CombatBloodConfig.WALL_STAINS.get()) {
+            return;
+        }
+
+        Entity threat = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
+        if (threat == null || threat == target) {
+            return;
+        }
+
+        Vec3 away = target.position().subtract(threat.position());
+        if (Math.abs(away.x) + Math.abs(away.z) < 0.001D) {
+            return;
+        }
+
+        Direction wallDirection;
+        if (Math.abs(away.x) > Math.abs(away.z)) {
+            wallDirection = away.x >= 0.0D ? Direction.EAST : Direction.WEST;
+        } else {
+            wallDirection = away.z >= 0.0D ? Direction.SOUTH : Direction.NORTH;
+        }
+
+        BlockPos stainPosition = target.blockPosition().above();
+        BlockPos wallPosition = stainPosition.relative(wallDirection);
+        BlockState wall = level.getBlockState(wallPosition);
+        if (!wall.isFaceSturdy(level, wallPosition, wallDirection.getOpposite())) {
+            return;
+        }
+
+        BlockState current = level.getBlockState(stainPosition);
+        if (!current.isAir() || !level.getFluidState(stainPosition).isEmpty()) {
+            return;
+        }
+
+        BlockState stain = ModBlocks.BLOOD_WALL_STAIN.get().defaultBlockState()
+                .setValue(BloodWallStainBlock.FACING, wallDirection);
+        level.setBlock(stainPosition, stain, 3);
     }
 
     private static void startAnimalPanic(Animal animal, DamageSource source) {
