@@ -1,24 +1,364 @@
 {
   "variants": {
-    "facing=north": [
-      { "model": "combatblood:block/blood_wall_stain_1", "weight": 4 },
-      { "model": "combatblood:block/blood_wall_stain_2", "weight": 3 },
-      { "model": "combatblood:block/blood_wall_stain_3", "weight": 2 }
-    ],
-    "facing=east": [
-      { "model": "combatblood:block/blood_wall_stain_1", "y": 90, "weight": 4 },
-      { "model": "combatblood:block/blood_wall_stain_2", "y": 90, "weight": 3 },
-      { "model": "combatblood:block/blood_wall_stain_3", "y": 90, "weight": 2 }
-    ],
-    "facing=south": [
-      { "model": "combatblood:block/blood_wall_stain_1", "y": 180, "weight": 4 },
-      { "model": "combatblood:block/blood_wall_stain_2", "y": 180, "weight": 3 },
-      { "model": "combatblood:block/blood_wall_stain_3", "y": 180, "weight": 2 }
-    ],
-    "facing=west": [
-      { "model": "combatblood:block/blood_wall_stain_1", "y": 270, "weight": 4 },
-      { "model": "combatblood:block/blood_wall_stain_2", "y": 270, "weight": 3 },
-      { "model": "combatblood:block/blood_wall_stain_3", "y": 270, "weight": 2 }
-    ]
+    "facing=north,pattern=0": {
+      "model": "combatblood:block/blood_wall_stain_0"
+    },
+    "facing=north,pattern=1": {
+      "model": "combatblood:block/blood_wall_stain_1"
+    },
+    "facing=north,pattern=2": {
+      "model": "combatblood:block/blood_wall_stain_2"
+    },
+    "facing=north,pattern=3": {
+      "model": "combatblood:block/blood_wall_stain_3"
+    },
+    "facing=north,pattern=4": {
+      "model": "combatblood:block/blood_wall_stain_4"
+    },
+    "facing=north,pattern=5": {
+      "model": "combatblood:block/blood_wall_stain_5"
+    },
+    "facing=north,pattern=6": {
+      "model": "combatblood:block/blood_wall_stain_6"
+    },
+    "facing=north,pattern=7": {
+      "model": "combatblood:block/blood_wall_stain_7"
+    },
+    "facing=north,pattern=8": {
+      "model": "combatblood:block/blood_wall_stain_8"
+    },
+    "facing=north,pattern=9": {
+      "model": "combatblood:block/blood_wall_stain_9"
+    },
+    "facing=north,pattern=10": {
+      "model": "combatblood:block/blood_wall_stain_10"
+    },
+    "facing=north,pattern=11": {
+      "model": "combatblood:block/blood_wall_stain_11"
+    },
+    "facing=north,pattern=12": {
+      "model": "combatblood:block/blood_wall_stain_12"
+    },
+    "facing=north,pattern=13": {
+      "model": "combatblood:block/blood_wall_stain_13"
+    },
+    "facing=north,pattern=14": {
+      "model": "combatblood:block/blood_wall_stain_14"
+    },
+    "facing=north,pattern=15": {
+      "model": "combatblood:block/blood_wall_stain_15"
+    },
+    "facing=north,pattern=16": {
+      "model": "combatblood:block/blood_wall_stain_16"
+    },
+    "facing=north,pattern=17": {
+      "model": "combatblood:block/blood_wall_stain_17"
+    },
+    "facing=north,pattern=18": {
+      "model": "combatblood:block/blood_wall_stain_18"
+    },
+    "facing=north,pattern=19": {
+      "model": "combatblood:block/blood_wall_stain_19"
+    },
+    "facing=north,pattern=20": {
+      "model": "combatblood:block/blood_wall_stain_20"
+    },
+    "facing=north,pattern=21": {
+      "model": "combatblood:block/blood_wall_stain_21"
+    },
+    "facing=north,pattern=22": {
+      "model": "combatblood:block/blood_wall_stain_22"
+    },
+    "facing=north,pattern=23": {
+      "model": "combatblood:block/blood_wall_stain_23"
+    },
+    "facing=east,pattern=0": {
+      "model": "combatblood:block/blood_wall_stain_0",
+      "y": 90
+    },
+    "facing=east,pattern=1": {
+      "model": "combatblood:block/blood_wall_stain_1",
+      "y": 90
+    },
+    "facing=east,pattern=2": {
+      "model": "combatblood:block/blood_wall_stain_2",
+      "y": 90
+    },
+    "facing=east,pattern=3": {
+      "model": "combatblood:block/blood_wall_stain_3",
+      "y": 90
+    },
+    "facing=east,pattern=4": {
+      "model": "combatblood:block/blood_wall_stain_4",
+      "y": 90
+    },
+    "facing=east,pattern=5": {
+      "model": "combatblood:block/blood_wall_stain_5",
+      "y": 90
+    },
+    "facing=east,pattern=6": {
+      "model": "combatblood:block/blood_wall_stain_6",
+      "y": 90
+    },
+    "facing=east,pattern=7": {
+      "model": "combatblood:block/blood_wall_stain_7",
+      "y": 90
+    },
+    "facing=east,pattern=8": {
+      "model": "combatblood:block/blood_wall_stain_8",
+      "y": 90
+    },
+    "facing=east,pattern=9": {
+      "model": "combatblood:block/blood_wall_stain_9",
+      "y": 90
+    },
+    "facing=east,pattern=10": {
+      "model": "combatblood:block/blood_wall_stain_10",
+      "y": 90
+    },
+    "facing=east,pattern=11": {
+      "model": "combatblood:block/blood_wall_stain_11",
+      "y": 90
+    },
+    "facing=east,pattern=12": {
+      "model": "combatblood:block/blood_wall_stain_12",
+      "y": 90
+    },
+    "facing=east,pattern=13": {
+      "model": "combatblood:block/blood_wall_stain_13",
+      "y": 90
+    },
+    "facing=east,pattern=14": {
+      "model": "combatblood:block/blood_wall_stain_14",
+      "y": 90
+    },
+    "facing=east,pattern=15": {
+      "model": "combatblood:block/blood_wall_stain_15",
+      "y": 90
+    },
+    "facing=east,pattern=16": {
+      "model": "combatblood:block/blood_wall_stain_16",
+      "y": 90
+    },
+    "facing=east,pattern=17": {
+      "model": "combatblood:block/blood_wall_stain_17",
+      "y": 90
+    },
+    "facing=east,pattern=18": {
+      "model": "combatblood:block/blood_wall_stain_18",
+      "y": 90
+    },
+    "facing=east,pattern=19": {
+      "model": "combatblood:block/blood_wall_stain_19",
+      "y": 90
+    },
+    "facing=east,pattern=20": {
+      "model": "combatblood:block/blood_wall_stain_20",
+      "y": 90
+    },
+    "facing=east,pattern=21": {
+      "model": "combatblood:block/blood_wall_stain_21",
+      "y": 90
+    },
+    "facing=east,pattern=22": {
+      "model": "combatblood:block/blood_wall_stain_22",
+      "y": 90
+    },
+    "facing=east,pattern=23": {
+      "model": "combatblood:block/blood_wall_stain_23",
+      "y": 90
+    },
+    "facing=south,pattern=0": {
+      "model": "combatblood:block/blood_wall_stain_0",
+      "y": 180
+    },
+    "facing=south,pattern=1": {
+      "model": "combatblood:block/blood_wall_stain_1",
+      "y": 180
+    },
+    "facing=south,pattern=2": {
+      "model": "combatblood:block/blood_wall_stain_2",
+      "y": 180
+    },
+    "facing=south,pattern=3": {
+      "model": "combatblood:block/blood_wall_stain_3",
+      "y": 180
+    },
+    "facing=south,pattern=4": {
+      "model": "combatblood:block/blood_wall_stain_4",
+      "y": 180
+    },
+    "facing=south,pattern=5": {
+      "model": "combatblood:block/blood_wall_stain_5",
+      "y": 180
+    },
+    "facing=south,pattern=6": {
+      "model": "combatblood:block/blood_wall_stain_6",
+      "y": 180
+    },
+    "facing=south,pattern=7": {
+      "model": "combatblood:block/blood_wall_stain_7",
+      "y": 180
+    },
+    "facing=south,pattern=8": {
+      "model": "combatblood:block/blood_wall_stain_8",
+      "y": 180
+    },
+    "facing=south,pattern=9": {
+      "model": "combatblood:block/blood_wall_stain_9",
+      "y": 180
+    },
+    "facing=south,pattern=10": {
+      "model": "combatblood:block/blood_wall_stain_10",
+      "y": 180
+    },
+    "facing=south,pattern=11": {
+      "model": "combatblood:block/blood_wall_stain_11",
+      "y": 180
+    },
+    "facing=south,pattern=12": {
+      "model": "combatblood:block/blood_wall_stain_12",
+      "y": 180
+    },
+    "facing=south,pattern=13": {
+      "model": "combatblood:block/blood_wall_stain_13",
+      "y": 180
+    },
+    "facing=south,pattern=14": {
+      "model": "combatblood:block/blood_wall_stain_14",
+      "y": 180
+    },
+    "facing=south,pattern=15": {
+      "model": "combatblood:block/blood_wall_stain_15",
+      "y": 180
+    },
+    "facing=south,pattern=16": {
+      "model": "combatblood:block/blood_wall_stain_16",
+      "y": 180
+    },
+    "facing=south,pattern=17": {
+      "model": "combatblood:block/blood_wall_stain_17",
+      "y": 180
+    },
+    "facing=south,pattern=18": {
+      "model": "combatblood:block/blood_wall_stain_18",
+      "y": 180
+    },
+    "facing=south,pattern=19": {
+      "model": "combatblood:block/blood_wall_stain_19",
+      "y": 180
+    },
+    "facing=south,pattern=20": {
+      "model": "combatblood:block/blood_wall_stain_20",
+      "y": 180
+    },
+    "facing=south,pattern=21": {
+      "model": "combatblood:block/blood_wall_stain_21",
+      "y": 180
+    },
+    "facing=south,pattern=22": {
+      "model": "combatblood:block/blood_wall_stain_22",
+      "y": 180
+    },
+    "facing=south,pattern=23": {
+      "model": "combatblood:block/blood_wall_stain_23",
+      "y": 180
+    },
+    "facing=west,pattern=0": {
+      "model": "combatblood:block/blood_wall_stain_0",
+      "y": 270
+    },
+    "facing=west,pattern=1": {
+      "model": "combatblood:block/blood_wall_stain_1",
+      "y": 270
+    },
+    "facing=west,pattern=2": {
+      "model": "combatblood:block/blood_wall_stain_2",
+      "y": 270
+    },
+    "facing=west,pattern=3": {
+      "model": "combatblood:block/blood_wall_stain_3",
+      "y": 270
+    },
+    "facing=west,pattern=4": {
+      "model": "combatblood:block/blood_wall_stain_4",
+      "y": 270
+    },
+    "facing=west,pattern=5": {
+      "model": "combatblood:block/blood_wall_stain_5",
+      "y": 270
+    },
+    "facing=west,pattern=6": {
+      "model": "combatblood:block/blood_wall_stain_6",
+      "y": 270
+    },
+    "facing=west,pattern=7": {
+      "model": "combatblood:block/blood_wall_stain_7",
+      "y": 270
+    },
+    "facing=west,pattern=8": {
+      "model": "combatblood:block/blood_wall_stain_8",
+      "y": 270
+    },
+    "facing=west,pattern=9": {
+      "model": "combatblood:block/blood_wall_stain_9",
+      "y": 270
+    },
+    "facing=west,pattern=10": {
+      "model": "combatblood:block/blood_wall_stain_10",
+      "y": 270
+    },
+    "facing=west,pattern=11": {
+      "model": "combatblood:block/blood_wall_stain_11",
+      "y": 270
+    },
+    "facing=west,pattern=12": {
+      "model": "combatblood:block/blood_wall_stain_12",
+      "y": 270
+    },
+    "facing=west,pattern=13": {
+      "model": "combatblood:block/blood_wall_stain_13",
+      "y": 270
+    },
+    "facing=west,pattern=14": {
+      "model": "combatblood:block/blood_wall_stain_14",
+      "y": 270
+    },
+    "facing=west,pattern=15": {
+      "model": "combatblood:block/blood_wall_stain_15",
+      "y": 270
+    },
+    "facing=west,pattern=16": {
+      "model": "combatblood:block/blood_wall_stain_16",
+      "y": 270
+    },
+    "facing=west,pattern=17": {
+      "model": "combatblood:block/blood_wall_stain_17",
+      "y": 270
+    },
+    "facing=west,pattern=18": {
+      "model": "combatblood:block/blood_wall_stain_18",
+      "y": 270
+    },
+    "facing=west,pattern=19": {
+      "model": "combatblood:block/blood_wall_stain_19",
+      "y": 270
+    },
+    "facing=west,pattern=20": {
+      "model": "combatblood:block/blood_wall_stain_20",
+      "y": 270
+    },
+    "facing=west,pattern=21": {
+      "model": "combatblood:block/blood_wall_stain_21",
+      "y": 270
+    },
+    "facing=west,pattern=22": {
+      "model": "combatblood:block/blood_wall_stain_22",
+      "y": 270
+    },
+    "facing=west,pattern=23": {
+      "model": "combatblood:block/blood_wall_stain_23",
+      "y": 270
+    }
   }
 }

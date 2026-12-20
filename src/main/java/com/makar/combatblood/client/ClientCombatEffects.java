@@ -2,9 +2,13 @@ package com.makar.combatblood.client;
 
 import com.makar.combatblood.CombatBloodMod;
 import com.makar.combatblood.config.CombatBloodConfig;
+import com.makar.combatblood.world.BloodStainBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -17,27 +21,44 @@ public final class ClientCombatEffects {
 
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
-        if (!CombatBloodConfig.SCREEN_BLOOD_EFFECT.get()) {
-            return;
-        }
-
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        if (player == null || minecraft.screen != null || player.hurtTime <= 0) {
+        if (player == null || minecraft.screen != null || minecraft.level == null) {
             return;
         }
 
-        float intensity = Math.min(1.0F, player.hurtTime / 10.0F);
+        if (CombatBloodConfig.SCREEN_BLOOD_EFFECT.get() && player.hurtTime > 0) {
+            drawDamageOverlay(event.getGuiGraphics(), event.getWindow().getGuiScaledWidth(),
+                    event.getWindow().getGuiScaledHeight(), player.hurtTime);
+        }
+
+        if (CombatBloodConfig.BLOOD_INSPECTION_HINT.get()
+                && minecraft.hitResult instanceof BlockHitResult hit
+                && minecraft.level.getBlockEntity(hit.getBlockPos()) instanceof BloodStainBlockEntity stain) {
+            drawFreshnessHint(event.getGuiGraphics(), minecraft, hit.getBlockPos(), stain);
+        }
+    }
+
+    private static void drawFreshnessHint(GuiGraphics graphics, Minecraft minecraft,
+                                          BlockPos pos, BloodStainBlockEntity stain) {
+        long age = stain.getAgeSeconds(minecraft.level);
+        Component freshness = Component.translatable("combatblood.stain.freshness."
+                + stain.getFreshnessKey(minecraft.level));
+        Component line = Component.translatable("combatblood.stain.hint", freshness, age);
+        int x = 8;
+        int y = 8;
+        int width = minecraft.font.width(line) + 10;
+        graphics.fill(x - 3, y - 3, x + width, y + 13, 0xAA16090B);
+        graphics.drawString(minecraft.font, line, x + 2, y, 0xFFF0E6E6, true);
+    }
+
+    private static void drawDamageOverlay(GuiGraphics graphics, int width, int height, int hurtTime) {
+        float intensity = Math.min(1.0F, hurtTime / 10.0F);
         int alpha = 24 + Math.round(88.0F * intensity);
         int bloodColor = (alpha << 24) | 0x76060C;
         int shadowColor = ((alpha / 2) << 24) | 0x300207;
-
-        GuiGraphics graphics = event.getGuiGraphics();
-        int width = event.getWindow().getGuiScaledWidth();
-        int height = event.getWindow().getGuiScaledHeight();
         int scale = Math.max(1, Math.min(width, height) / 320);
 
-        // A faint edge tint makes the impact readable without covering the crosshair.
         int edge = Math.max(1, scale * 2);
         graphics.fill(0, 0, width, edge, shadowColor);
         graphics.fill(0, height - edge, width, height, shadowColor);

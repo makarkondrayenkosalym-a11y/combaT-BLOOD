@@ -1,6 +1,6 @@
 {
-  "block.combatblood.blood_stain": "Кровавый след",
-  "block.combatblood.blood_wall_stain": "Кровавый след на стене",
+  "block.combatblood.blood_stain": "Кровавое пятно",
+  "block.combatblood.blood_wall_stain": "Кровь на стене",
   "combatblood.tracking.result": "Кровавый след: %s • около %s блоков • %s",
   "combatblood.direction.east": "восток",
   "combatblood.direction.south_east": "юго-восток",
@@ -12,5 +12,11 @@
   "combatblood.direction.north_east": "северо-восток",
   "combatblood.tracking.freshness.fresh": "свежий",
   "combatblood.tracking.freshness.warm": "выветривается",
-  "combatblood.tracking.freshness.fading": "старый"
+  "combatblood.tracking.freshness.fading": "старый",
+  "combatblood.stain.hint": "Кровь: %s • %s сек. назад",
+  "combatblood.stain.inspect": "След крови: %s • возраст %s сек.",
+  "combatblood.stain.freshness.fresh": "свежая",
+  "combatblood.stain.freshness.wet": "ещё влажная",
+  "combatblood.stain.freshness.drying": "подсыхает",
+  "combatblood.stain.freshness.old": "старая"
 }

@@ -6,35 +6,55 @@ public final class CombatBloodConfig {
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
     public static final ForgeConfigSpec.BooleanValue BLOOD_PARTICLES = BUILDER
-            .comment("Show red impact and wound particles.")
+            .comment("Show hit splashes and small drops appearing on wounded creatures.")
             .define("bloodParticles", true);
 
     public static final ForgeConfigSpec.IntValue IMPACT_PARTICLE_COUNT = BUILDER
-            .comment("Number of particles emitted by a normal hit.")
-            .defineInRange("impactParticleCount", 10, 1, 40);
+            .comment("Base number of particles emitted by a normal hit.")
+            .defineInRange("impactParticleCount", 9, 1, 40);
+
+    public static final ForgeConfigSpec.BooleanValue BODY_BLOOD_PARTICLES = BUILDER
+            .comment("Occasionally show colored blood drops close to the body of a wounded creature.")
+            .define("bodyBloodParticles", true);
 
     public static final ForgeConfigSpec.BooleanValue SCREEN_BLOOD_EFFECT = BUILDER
             .comment("Show brief blood droplets on the HUD when the player is hurt.")
             .define("screenBloodEffect", true);
 
     public static final ForgeConfigSpec.BooleanValue GROUND_STAINS = BUILDER
-            .comment("Place temporary blood marks on solid ground.")
+            .comment("Place temporary pixel-art blood decals on solid ground.")
             .define("groundStains", true);
 
     public static final ForgeConfigSpec.BooleanValue WALL_STAINS = BUILDER
-            .comment("Place a temporary blood decal on a nearby wall behind a hit entity.")
+            .comment("Place temporary blood decals on nearby walls.")
             .define("wallStains", true);
 
     public static final ForgeConfigSpec.IntValue STAIN_LIFETIME_SECONDS = BUILDER
-            .comment("How long a ground or wall blood mark remains, in seconds.")
-            .defineInRange("stainLifetimeSeconds", 8, 1, 60);
+            .comment("How long ground and wall stains remain. Long enough to follow animal trails.")
+            .defineInRange("stainLifetimeSeconds", 60, 5, 600);
+
+    public static final ForgeConfigSpec.DoubleValue BLOOD_AMOUNT_MULTIPLIER = BUILDER
+            .comment("Scales the amount and area of blood left by hits.")
+            .defineInRange("bloodAmountMultiplier", 1.0D, 0.25D, 4.0D);
+
+    public static final ForgeConfigSpec.IntValue MAX_PUDDLE_BLOCKS = BUILDER
+            .comment("Maximum number of adjacent blocks a large blood pool can occupy.")
+            .defineInRange("maxPuddleBlocks", 12, 1, 25);
+
+    public static final ForgeConfigSpec.BooleanValue EXPLOSION_SPLATTER = BUILDER
+            .comment("Large multi-block blood bursts when an entity is killed by an explosion.")
+            .define("explosionSplatter", true);
+
+    public static final ForgeConfigSpec.BooleanValue COLORED_BLOOD = BUILDER
+            .comment("Use creature-specific blood colors (Endermen purple, Creepers green, etc.).")
+            .define("coloredBlood", true);
 
     public static final ForgeConfigSpec.DoubleValue BLOOD_TRAIL_INTERVAL_BLOCKS = BUILDER
-            .comment("Base distance an injured entity must move before leaving another ground mark.")
-            .defineInRange("bloodTrailIntervalBlocks", 1.5D, 0.5D, 6.0D);
+            .comment("Distance an injured creature must move before leaving another blood mark.")
+            .defineInRange("bloodTrailIntervalBlocks", 1.35D, 0.5D, 6.0D);
 
     public static final ForgeConfigSpec.DoubleValue HEADSHOT_VISUAL_MULTIPLIER = BUILDER
-            .comment("Visual particle multiplier for upper-zone TaCZ bullet hits. TaCZ already applies its own damage multiplier.")
+            .comment("Visual particle multiplier for upper-zone TaCZ bullet hits. TaCZ applies its own damage multiplier.")
             .defineInRange("headshotVisualMultiplier", 2.0D, 1.0D, 4.0D);
 
     public static final ForgeConfigSpec.BooleanValue WOUND_TRAILS = BUILDER
@@ -42,8 +62,24 @@ public final class CombatBloodConfig {
             .define("woundTrails", true);
 
     public static final ForgeConfigSpec.IntValue BLEED_DURATION_SECONDS = BUILDER
-            .comment("Base duration of the visible wound trail after a hit, in seconds.")
-            .defineInRange("bleedDurationSeconds", 25, 5, 120);
+            .comment("Base duration of an active wound trail.")
+            .defineInRange("bleedDurationSeconds", 40, 5, 180);
+
+    public static final ForgeConfigSpec.BooleanValue PLAYER_BLOODY_FOOTPRINTS = BUILDER
+            .comment("Walking through a blood pool gives the player a limited trail of bloody footprints.")
+            .define("playerBloodyFootprints", true);
+
+    public static final ForgeConfigSpec.IntValue PLAYER_FOOTPRINT_COUNT = BUILDER
+            .comment("Number of footprints left after stepping in blood.")
+            .defineInRange("playerFootprintCount", 12, 1, 24);
+
+    public static final ForgeConfigSpec.IntValue PLAYER_FOOTPRINT_INTERVAL_TICKS = BUILDER
+            .comment("Ticks between each footprint while the player is walking.")
+            .defineInRange("playerFootprintIntervalTicks", 5, 2, 20);
+
+    public static final ForgeConfigSpec.BooleanValue BLOOD_INSPECTION_HINT = BUILDER
+            .comment("Show age and freshness when looking at a blood stain.")
+            .define("bloodInspectionHint", true);
 
     public static final ForgeConfigSpec.BooleanValue ANIMAL_FLEEING = BUILDER
             .comment("Animals attempt to run away for a while after being hurt.")
@@ -58,7 +94,7 @@ public final class CombatBloodConfig {
             .defineInRange("animalFleeDurationSeconds", 12, 2, 60);
 
     public static final ForgeConfigSpec.DoubleValue ANIMAL_FLEE_DISTANCE_BLOCKS = BUILDER
-            .comment("Base distance an animal tries to get from the attacker.")
+            .comment("Base distance the animal tries to get from the attacker.")
             .defineInRange("animalFleeDistanceBlocks", 20.0D, 8.0D, 48.0D);
 
     public static final ForgeConfigSpec.BooleanValue ANIMAL_INJURY_FATIGUE = BUILDER

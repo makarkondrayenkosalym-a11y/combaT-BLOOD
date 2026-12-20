@@ -1,9 +1,76 @@
 {
   "variants": {
-    "": [
-      { "model": "combatblood:block/blood_stain_1", "weight": 4 },
-      { "model": "combatblood:block/blood_stain_2", "weight": 3 },
-      { "model": "combatblood:block/blood_stain_3", "weight": 2 }
-    ]
+    "pattern=0": {
+      "model": "combatblood:block/blood_stain_0"
+    },
+    "pattern=1": {
+      "model": "combatblood:block/blood_stain_1"
+    },
+    "pattern=2": {
+      "model": "combatblood:block/blood_stain_2"
+    },
+    "pattern=3": {
+      "model": "combatblood:block/blood_stain_3"
+    },
+    "pattern=4": {
+      "model": "combatblood:block/blood_stain_4"
+    },
+    "pattern=5": {
+      "model": "combatblood:block/blood_stain_5"
+    },
+    "pattern=6": {
+      "model": "combatblood:block/blood_stain_6"
+    },
+    "pattern=7": {
+      "model": "combatblood:block/blood_stain_7"
+    },
+    "pattern=8": {
+      "model": "combatblood:block/blood_stain_8"
+    },
+    "pattern=9": {
+      "model": "combatblood:block/blood_stain_9"
+    },
+    "pattern=10": {
+      "model": "combatblood:block/blood_stain_10"
+    },
+    "pattern=11": {
+      "model": "combatblood:block/blood_stain_11"
+    },
+    "pattern=12": {
+      "model": "combatblood:block/blood_stain_12"
+    },
+    "pattern=13": {
+      "model": "combatblood:block/blood_stain_13"
+    },
+    "pattern=14": {
+      "model": "combatblood:block/blood_stain_14"
+    },
+    "pattern=15": {
+      "model": "combatblood:block/blood_stain_15"
+    },
+    "pattern=16": {
+      "model": "combatblood:block/blood_stain_16"
+    },
+    "pattern=17": {
+      "model": "combatblood:block/blood_stain_17"
+    },
+    "pattern=18": {
+      "model": "combatblood:block/blood_stain_18"
+    },
+    "pattern=19": {
+      "model": "combatblood:block/blood_stain_19"
+    },
+    "pattern=20": {
+      "model": "combatblood:block/blood_stain_20"
+    },
+    "pattern=21": {
+      "model": "combatblood:block/blood_stain_21"
+    },
+    "pattern=22": {
+      "model": "combatblood:block/blood_stain_22"
+    },
+    "pattern=23": {
+      "model": "combatblood:block/blood_stain_23"
+    }
   }
 }

@@ -1,15 +1,41 @@
 {
   "textures": {
-    "blood": "combatblood:block/blood_stain_1",
-    "particle": "combatblood:block/blood_stain_1"
+    "blood": "combatblood:block/blood_atlas",
+    "particle": "combatblood:block/blood_atlas"
   },
   "elements": [
     {
-      "from": [0, 0, 0.01],
-      "to": [16, 16, 0.02],
+      "from": [
+        0,
+        0,
+        0.01
+      ],
+      "to": [
+        16,
+        16,
+        0.02
+      ],
       "faces": {
-        "north": { "texture": "#blood" },
-        "south": { "texture": "#blood" }
+        "north": {
+          "texture": "#blood",
+          "uv": [
+            2,
+            0,
+            4,
+            2
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#blood",
+          "uv": [
+            2,
+            0,
+            4,
+            2
+          ],
+          "tintindex": 0
+        }
       }
     }
   ]

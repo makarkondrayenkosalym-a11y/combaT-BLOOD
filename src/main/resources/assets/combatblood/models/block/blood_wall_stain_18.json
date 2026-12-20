@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "blood": "combatblood:block/blood_atlas",
+    "particle": "combatblood:block/blood_atlas"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0.01
+      ],
+      "to": [
+        16,
+        16,
+        0.02
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blood",
+          "uv": [
+            4,
+            4,
+            6,
+            6
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#blood",
+          "uv": [
+            4,
+            4,
+            6,
+            6
+          ],
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

@@ -2,6 +2,8 @@ package com.makar.combatblood.client;
 
 import com.makar.combatblood.CombatBloodMod;
 import com.makar.combatblood.registry.ModBlocks;
+import com.makar.combatblood.world.BloodStainBlockEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraftforge.api.distmarker.Dist;
@@ -19,6 +21,14 @@ public final class ClientModEvents {
         event.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.BLOOD_STAIN.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.BLOOD_WALL_STAIN.get(), RenderType.cutout());
+
+            Minecraft.getInstance().getBlockColors().register((state, level, pos, tintIndex) -> {
+                if (level != null && pos != null
+                        && level.getBlockEntity(pos) instanceof BloodStainBlockEntity stain) {
+                    return stain.getRenderColor(level);
+                }
+                return 0x8B1018;
+            }, ModBlocks.BLOOD_STAIN.get(), ModBlocks.BLOOD_WALL_STAIN.get());
         });
     }
 }
