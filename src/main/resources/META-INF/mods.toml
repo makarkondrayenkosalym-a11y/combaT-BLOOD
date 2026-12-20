@@ -8,8 +8,8 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="Makar"
 description='''
-Adds responsive hit effects, temporary ground blood marks, wound trails, and fleeing wildlife.
-TaCZ integration is optional; the mod recognizes its bullet damage tag when TaCZ is installed.
+Adds hit feedback, temporary blood trails, directional wall decals, wounded-animal fleeing, spyglass hunting tracking, and a subtle player damage overlay.
+TaCZ integration is optional and recognized through its bullet damage tag.
 '''
 
 [[dependencies.${mod_id}]]
