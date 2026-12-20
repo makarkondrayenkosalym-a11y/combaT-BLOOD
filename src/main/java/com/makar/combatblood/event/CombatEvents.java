@@ -62,6 +62,10 @@ public final class CombatEvents {
             return;
         }
 
+        if (event.getAmount() <= 0.0F) {
+            return;
+        }
+
         DamageSource source = event.getSource();
         if (!causesVisibleWound(source)) {
             return;
@@ -69,10 +73,8 @@ public final class CombatEvents {
 
         boolean taczBullet = source.is(TACZ_BULLETS);
         boolean headshot = taczBullet && isHeadshot(source, victim);
-        if (headshot) {
-            event.setAmount(event.getAmount() * CombatBloodConfig.HEADSHOT_MULTIPLIER.get().floatValue());
-        }
-
+        // TaCZ has already applied its native headshot multiplier before LivingHurtEvent.
+        // Do not multiply the same bullet damage again here.
         int hitSeverity = getHitSeverity(event.getAmount());
         CompoundTag data = victim.getPersistentData();
         int severity = Math.min(3, Math.max(data.getInt(BLEED_SEVERITY), hitSeverity));
@@ -80,7 +82,11 @@ public final class CombatEvents {
         double impactY = getImpactY(source, victim);
         if (CombatBloodConfig.BLOOD_PARTICLES.get()) {
             int particleCount = CombatBloodConfig.IMPACT_PARTICLE_COUNT.get() * severity;
-            spawnImpact(level, victim, impactY, Math.min(60, headshot ? particleCount * 2 : particleCount));
+            if (headshot) {
+                particleCount = Math.round(particleCount
+                        * CombatBloodConfig.HEADSHOT_VISUAL_MULTIPLIER.get().floatValue());
+            }
+            spawnImpact(level, victim, impactY, Math.min(60, particleCount));
             if (headshot) {
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
                         victim.getX(), impactY, victim.getZ(), 5,

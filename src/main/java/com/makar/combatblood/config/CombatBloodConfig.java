@@ -33,9 +33,9 @@ public final class CombatBloodConfig {
             .comment("Base distance an injured entity must move before leaving another ground mark.")
             .defineInRange("bloodTrailIntervalBlocks", 1.5D, 0.5D, 6.0D);
 
-    public static final ForgeConfigSpec.DoubleValue HEADSHOT_MULTIPLIER = BUILDER
-            .comment("Damage multiplier for TaCZ bullets that hit the upper head zone.")
-            .defineInRange("headshotMultiplier", 1.8D, 1.0D, 4.0D);
+    public static final ForgeConfigSpec.DoubleValue HEADSHOT_VISUAL_MULTIPLIER = BUILDER
+            .comment("Visual particle multiplier for upper-zone TaCZ bullet hits. TaCZ already applies its own damage multiplier.")
+            .defineInRange("headshotVisualMultiplier", 2.0D, 1.0D, 4.0D);
 
     public static final ForgeConfigSpec.BooleanValue WOUND_TRAILS = BUILDER
             .comment("Wounded living entities leave a trail while moving.")

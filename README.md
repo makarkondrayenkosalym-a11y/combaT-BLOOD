@@ -7,7 +7,7 @@ Standalone Forge mod for **Minecraft 1.20.1**, **Forge 47.2.0**, and **Java 17**
 - Red impact particles on hits and a larger death burst.
 - Hit severity scales the visible impact, wound duration, and blood-trail density.
 - TaCZ bullet hits are identified through the optional `tacz:bullets` damage-type tag.
-- TaCZ hits in the upper head zone receive a configurable damage multiplier and a small critical-hit visual.
+- TaCZ applies its own configured headshot damage multiplier; Combat Blood adds a stronger configurable particle burst and a critical-hit visual without multiplying the damage a second time.
 - Environmental damage such as fire, falls, drowning, and poison does not create visible world blood effects.
 - Temporary blood marks on solid ground and directional wall decals when a nearby solid surface is behind the wounded entity.
 - Three pixel-art blood mark variants are selected at random.
@@ -31,7 +31,7 @@ The common config is generated at `config/combatblood-common.toml`.
 | `wallStains` | `true` | Temporary wall decals behind hit entities |
 | `stainLifetimeSeconds` | `8` | Mark lifetime (1–60 seconds) |
 | `bloodTrailIntervalBlocks` | `1.5` | Base distance between trail marks; severity shortens it |
-| `headshotMultiplier` | `1.8` | TaCZ bullet headshot damage multiplier |
+| `headshotVisualMultiplier` | `2.0` | Extra visual particles for upper-zone TaCZ bullet hits |
 | `woundTrails` | `true` | Wound trails while entities move |
 | `bleedDurationSeconds` | `25` | Base duration of a wound trail |
 | `animalFleeing` | `true` | Animals try to escape after being hit |
