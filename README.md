@@ -2,10 +2,11 @@
 
 Standalone Forge mod for **Minecraft 1.20.1**, **Forge 47.2.0**, and **Java 17**.
 
-## Current milestone: 0.1.1 development
+## Current milestone: 0.1.1
 
 - Red impact particles on hits and a larger effect when a living entity dies.
 - TaCZ bullet hits are identified through the optional `tacz:bullets` damage-type tag.
+- Environmental damage such as fire, falls, drowning, and poison does not create visible blood effects.
 - TaCZ hits in the upper head zone receive a configurable damage multiplier and a small critical-hit visual.
 - Temporary, flat blood marks on solid ground. Marks disappear automatically after the configured lifetime.
 - Three pixel-art blood mark variants are selected at random, so trails do not look like a repeated stamp.
@@ -36,7 +37,7 @@ The common config is generated at `config/combatblood-common.toml`.
 
 ## Build
 
-Run `gradle build` with JDK 17 and Gradle 8.1.1 or use the **Build Combat Blood** GitHub Actions workflow. The workflow uploads the compiled JAR as an artifact.
+Run `gradle build` with JDK 17 and Gradle 8.1.1 or use the **Build Combat Blood** GitHub Actions workflow. The workflow uploads the compiled JAR as the `combat-blood-0.1.1` artifact.
 
 For multiplayer, install the mod on both the server and each client.
 

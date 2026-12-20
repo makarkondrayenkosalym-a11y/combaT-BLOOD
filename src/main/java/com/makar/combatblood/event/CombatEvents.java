@@ -57,6 +57,10 @@ public final class CombatEvents {
         }
 
         DamageSource source = event.getSource();
+        if (!causesVisibleWound(source)) {
+            return;
+        }
+
         boolean taczBullet = source.is(TACZ_BULLETS);
         boolean headshot = taczBullet && isHeadshot(source, victim);
 
@@ -151,7 +155,8 @@ public final class CombatEvents {
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        if (entity.level().isClientSide || !(entity.level() instanceof ServerLevel level)) {
+        if (entity.level().isClientSide || !(entity.level() instanceof ServerLevel level)
+                || !causesVisibleWound(event.getSource())) {
             return;
         }
 
@@ -159,6 +164,14 @@ public final class CombatEvents {
             spawnImpact(level, entity, entity.getY() + entity.getBbHeight() * 0.45D, 20);
         }
         placeGroundStain(level, entity.blockPosition());
+    }
+
+    private static boolean causesVisibleWound(DamageSource source) {
+        // Environmental damage (fire, falls, drowning, poison) should not create blood.
+        // Entity-caused melee, projectiles, explosions, and TaCZ bullets do.
+        return source.is(TACZ_BULLETS)
+                || source.getEntity() != null
+                || source.getDirectEntity() != null;
     }
 
     private static boolean isHeadshot(DamageSource source, LivingEntity target) {
