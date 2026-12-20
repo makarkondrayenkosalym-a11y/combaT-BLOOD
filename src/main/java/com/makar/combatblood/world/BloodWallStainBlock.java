@@ -47,7 +47,7 @@ public class BloodWallStainBlock extends Block implements EntityBlock {
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
         super.onPlace(state, level, pos, oldState, moving);
         if (!level.isClientSide && !oldState.is(this)) {
-            level.scheduleTick(pos, this, CombatBloodConfig.STAIN_LIFETIME_SECONDS.get() * 20);
+            level.scheduleTick(pos, this, Math.min(200, CombatBloodConfig.STAIN_LIFETIME_SECONDS.get() * 20));
         }
     }
 
