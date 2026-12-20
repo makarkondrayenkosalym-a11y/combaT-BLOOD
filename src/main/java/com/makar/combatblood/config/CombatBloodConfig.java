@@ -9,6 +9,10 @@ public final class CombatBloodConfig {
             .comment("Show red impact and wound particles.")
             .define("bloodParticles", true);
 
+    public static final ForgeConfigSpec.IntValue IMPACT_PARTICLE_COUNT = BUILDER
+            .comment("Number of particles emitted by a normal hit.")
+            .defineInRange("impactParticleCount", 10, 1, 40);
+
     public static final ForgeConfigSpec.BooleanValue GROUND_STAINS = BUILDER
             .comment("Place temporary blood marks on solid ground.")
             .define("groundStains", true);
@@ -16,6 +20,10 @@ public final class CombatBloodConfig {
     public static final ForgeConfigSpec.IntValue STAIN_LIFETIME_SECONDS = BUILDER
             .comment("How long a ground blood mark remains, in seconds.")
             .defineInRange("stainLifetimeSeconds", 8, 1, 60);
+
+    public static final ForgeConfigSpec.DoubleValue BLOOD_TRAIL_INTERVAL_BLOCKS = BUILDER
+            .comment("Distance an injured entity must move before leaving another ground mark.")
+            .defineInRange("bloodTrailIntervalBlocks", 1.5D, 0.5D, 6.0D);
 
     public static final ForgeConfigSpec.DoubleValue HEADSHOT_MULTIPLIER = BUILDER
             .comment("Damage multiplier for TaCZ bullets that hit the upper head zone.")
@@ -30,12 +38,24 @@ public final class CombatBloodConfig {
             .defineInRange("bleedDurationSeconds", 25, 5, 120);
 
     public static final ForgeConfigSpec.BooleanValue ANIMAL_FLEEING = BUILDER
-            .comment("Animals attempt to run away after being hurt.")
+            .comment("Animals attempt to run away for a while after being hurt.")
             .define("animalFleeing", true);
 
     public static final ForgeConfigSpec.DoubleValue ANIMAL_FLEE_SPEED = BUILDER
             .comment("Navigation speed used by fleeing animals.")
             .defineInRange("animalFleeSpeed", 1.35D, 0.5D, 3.0D);
+
+    public static final ForgeConfigSpec.IntValue ANIMAL_FLEE_DURATION_SECONDS = BUILDER
+            .comment("How long an animal remains frightened after a hit.")
+            .defineInRange("animalFleeDurationSeconds", 12, 2, 60);
+
+    public static final ForgeConfigSpec.DoubleValue ANIMAL_FLEE_DISTANCE_BLOCKS = BUILDER
+            .comment("How far an animal tries to get from the attacker.")
+            .defineInRange("animalFleeDistanceBlocks", 20.0D, 8.0D, 48.0D);
+
+    public static final ForgeConfigSpec.BooleanValue ANIMAL_INJURY_FATIGUE = BUILDER
+            .comment("Wounded animals are slightly slower while their blood trail is active.")
+            .define("animalInjuryFatigue", true);
 
     public static final ForgeConfigSpec COMMON_SPEC = BUILDER.build();
 

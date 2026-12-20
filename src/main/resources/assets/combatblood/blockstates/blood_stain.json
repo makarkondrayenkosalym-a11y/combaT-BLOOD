@@ -1,7 +1,9 @@
 {
   "variants": {
-    "": {
-      "model": "combatblood:block/blood_stain"
-    }
+    "": [
+      { "model": "combatblood:block/blood_stain_1", "weight": 4 },
+      { "model": "combatblood:block/blood_stain_2", "weight": 3 },
+      { "model": "combatblood:block/blood_stain_3", "weight": 2 }
+    ]
   }
 }
