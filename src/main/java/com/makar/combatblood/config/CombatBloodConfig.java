@@ -32,7 +32,7 @@ public final class CombatBloodConfig {
 
     public static final ForgeConfigSpec.IntValue STAIN_LIFETIME_SECONDS = BUILDER
             .comment("How long ground and wall stains remain. Long enough to follow animal trails.")
-            .defineInRange("stainLifetimeSeconds", 300, 5, 1800);
+            .defineInRange("stainLifetimeSeconds", 300, 120, 1800);
 
     public static final ForgeConfigSpec.DoubleValue BLOOD_AMOUNT_MULTIPLIER = BUILDER
             .comment("Scales the amount and area of blood left by hits.")
@@ -40,7 +40,7 @@ public final class CombatBloodConfig {
 
     public static final ForgeConfigSpec.IntValue MAX_PUDDLE_BLOCKS = BUILDER
             .comment("Maximum number of adjacent blocks a large blood pool can occupy.")
-            .defineInRange("maxPuddleBlocks", 16, 1, 64);
+            .defineInRange("maxPuddleBlocks", 16, 13, 64);
 
     public static final ForgeConfigSpec.BooleanValue EXPLOSION_SPLATTER = BUILDER
             .comment("Large multi-block blood bursts when an entity is killed by an explosion.")
@@ -52,7 +52,7 @@ public final class CombatBloodConfig {
 
     public static final ForgeConfigSpec.DoubleValue BLOOD_TRAIL_INTERVAL_BLOCKS = BUILDER
             .comment("Distance an injured creature must move before leaving another blood mark.")
-            .defineInRange("bloodTrailIntervalBlocks", 0.70D, 0.25D, 6.0D);
+            .defineInRange("bloodTrailIntervalBlocks", 0.70D, 0.25D, 1.0D);
 
     public static final ForgeConfigSpec.DoubleValue HEADSHOT_VISUAL_MULTIPLIER = BUILDER
             .comment("Visual particle multiplier for TaCZ headshots. TaCZ applies its own damage multiplier.")
@@ -83,7 +83,7 @@ public final class CombatBloodConfig {
 
     public static final ForgeConfigSpec.IntValue BLEED_DURATION_SECONDS = BUILDER
             .comment("Base duration of an active wound trail.")
-            .defineInRange("bleedDurationSeconds", 180, 5, 600);
+            .defineInRange("bleedDurationSeconds", 180, 60, 600);
 
     public static final ForgeConfigSpec.IntValue BLEED_POOL_GROWTH_INTERVAL_SECONDS = BUILDER
             .comment("Seconds between growth steps for the blood pool under a wounded stationary entity.")
